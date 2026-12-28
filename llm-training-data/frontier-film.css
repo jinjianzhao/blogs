@@ -1,0 +1,39 @@
+#frontier-sft .frontier-film {
+  width: min(100%, 500px);
+  margin: 15px 0 22px;
+  border: 1px solid #d5d4cb;
+  border-radius: 7px;
+  background: #faf9f5;
+  color: #242927;
+}
+#frontier-sft .frontier-film canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 6px 6px 0 0;
+}
+#frontier-sft .frontier-film-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-block-start: 1px solid #d5d4cb;
+}
+#frontier-sft .frontier-film-controls button {
+  padding: 4px 8px;
+  border: 1px solid #afada3;
+  border-radius: 4px;
+  background: #fff;
+  color: #242927;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#frontier-sft .frontier-film-controls input { flex: 1; min-width: 24px; accent-color: #9a4527; }
+#frontier-sft .frontier-film-title {
+  margin: 0;
+  padding: 6px 9px;
+  border-block-start: 1px solid #d5d4cb;
+  color: #525e6d;
+}

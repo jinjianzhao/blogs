@@ -1,0 +1,1133 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4kvt8s5DKxz7Gb9DkC584fBWtbtDwzgJSNdn7wSczQY='; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src https://timxsy.com data:; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'"><title>Frontier SFT 配方 · 原版演示</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&display=swap"><style>/* timxsy.com/blog — shared styles for the blog index and posts.
+   Colors and fonts follow design/DESIGN.md in the Identity repo, the same
+   tokens as the homepage: an ivory page, a serif for headings and running text,
+   a sans for everything around the text, in the manner of Anthropic's 2026
+   article pages. The figure grammar (a title, a one-line takeaway, a source
+   line and a caption) is modeled on research blogs such as wenhaochai.com. */
+
+:root {
+  --paper: #FAF9F5;
+  --paper-2: #F5F4ED;          /* cards, figures */
+  --paper-3: #EDEBE3;          /* quiet fills, inline code */
+  --ink: #141413;
+  --ink-2: #3D3D3A;            /* secondary text */
+  --ink-3: #6B6A64;            /* captions and meta, 5.2:1 on paper */
+  --ink-4: #9A988F;            /* decorative labels only */
+  --rule: #E8E6DC;
+  --rule-2: #D1CFC5;
+  --accent: #C15F3C;
+  --accent-ink: #9A4527;       /* accent used as text, 5.5:1 on paper */
+  --accent-soft: rgba(193, 95, 60, 0.10);
+  --accent-tint: #F5E6DC;
+  --ctx: #DCD5C6;              /* context tokens in trajectory figures */
+  --gen: #2B2A26;              /* model tokens in trajectory figures */
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --font-display: var(--font-serif);
+
+  --measure: 720px;
+  --gutter: clamp(16px, 4vw, 40px);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 124px; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+img, svg, video { max-width: 100%; }
+
+a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(20, 20, 19, 0.3);
+  transition: color 0.15s, border-color 0.15s;
+}
+a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+a.plain, .plain a { border-bottom: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+
+/* Navigation: shared with the homepage, see /nav.css */
+
+/* ---------- Post layout ---------- */
+.post {
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure));
+  justify-content: center;
+  padding: 8px var(--gutter) 80px;
+}
+.post > .toc, .post > .post-toc { display: none; }
+.post > header, .post > article, .post > .post-end { grid-column: 1; }
+@media (min-width: 1180px) {
+  .post { grid-template-columns: 190px minmax(0, var(--measure)) 190px; column-gap: 48px; }
+  .post > header, .post > article, .post > .post-end { grid-column: 2; }
+  .post > .post-toc {
+    display: block; grid-column: 1; grid-row: 1 / span 2; align-self: start;
+    position: sticky; top: 92px; max-height: calc(100vh - 120px); overflow-y: auto;
+  }
+}
+.post-toc ol { list-style: none; margin: 0; padding: 0; font-family: var(--font-sans); }
+.post-toc li + li a { border-top: 1px solid var(--rule); }
+.post-toc a { display: flex; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 0; font-size: 0.8rem; line-height: 1.4; color: var(--ink-2); }
+.post-toc a .k { flex: none; min-width: 1.6em; font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-4); }
+.post-toc a:hover { color: var(--ink); }
+.post-toc a.is-active { color: var(--ink); font-weight: 600; }
+.post-toc a.is-active .k { color: var(--accent-ink); }
+.post-toc li.sub { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 0.2s, opacity 0.2s, visibility 0.2s; }
+.post-toc li.sub.is-open { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.post-toc li.sub a { min-height: 0; overflow: hidden; padding: 0; border-top: 0; transition: padding 0.2s; font-size: 0.77rem; line-height: 1.35; color: var(--ink-3); }
+.post-toc li.sub a .k { font-size: 0.7rem; }
+.post-toc li.sub a:hover, .post-toc li.sub a.is-active { color: var(--ink); }
+.post-toc li.sub a.is-active { font-weight: 500; }
+.post-toc li.sub.is-open a { padding: 3px 0; }
+.post-toc li + li:not(.sub) { transition: margin-top 0.2s; }
+.post-toc li.sub.is-open + li:not(.sub) { margin-top: 7px; }
+@media (prefers-reduced-motion: reduce) { .post-toc li, .post-toc li a { transition: none !important; } }
+
+/* ---------- The post on X, beside the text where the window is wide enough ---------- */
+/* A drawn card, not X's embed, so the page loads nothing from X. The like count is typed in by hand. */
+.x-rail { display: none; }
+@media (min-width: 1360px) {
+  .post > .x-rail {
+    display: block; grid-column: 3; grid-row: 1 / span 2; align-self: start;
+    position: sticky; top: 92px; max-height: calc(100vh - 120px); overflow-y: auto; scrollbar-width: thin;
+    width: min(290px, calc((100vw - var(--measure)) / 2 - 76px));   /* the space beside the text, less 48px and 28px */
+  }
+}
+.x-card { position: relative; padding: 14px 15px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); font-size: 0.82rem; line-height: 1.5; color: var(--ink-2); transition: border-color 0.15s; }
+.x-card:hover { border-color: var(--rule-2); }
+.x-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; line-height: 1.35; }
+.x-card-head img { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; }
+.x-card-head b { display: block; font-weight: 600; color: var(--ink); }
+.x-card-head span span { font-size: 0.76rem; color: var(--ink-3); }
+.x-card-head svg { flex: none; align-self: flex-start; width: 14px; height: 14px; margin: 3px 0 0 auto; fill: var(--ink); }
+.x-card p { margin: 0 0 9px; text-wrap: pretty; }
+.x-card ol { margin: 0 0 11px; padding-left: 1.35em; }
+.x-card-media { display: block; width: 100%; height: auto; border-radius: 8px; }
+.x-card-foot { display: flex; align-items: center; gap: 4px; margin: 8px -7px -4px; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.x-card-foot a { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-bottom: 0; border-radius: 999px; color: var(--ink-3); transition: color 0.15s, background-color 0.15s; }
+.x-card-foot a:hover { color: var(--ink); background: var(--paper-3); }
+.x-card-foot svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.x-card-foot .x-card-open { position: static; z-index: auto; margin-left: auto; color: var(--ink-2); }
+.x-card-foot .x-card-open:hover { background: none; }
+.x-card-open::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }   /* anywhere else on the card opens the post */
+/* Once the reader is into the text, the card folds into the X in its corner. Pointing at it opens it again. */
+.x-card { clip-path: inset(0 round 12px); transition: clip-path 0.5s cubic-bezier(0.3, 0, 0.1, 1), border-color 0.3s; }
+.x-card > *, .x-card-head > * { transition: opacity 0.3s 0.12s; }
+.x-card::before { content: ""; position: absolute; box-sizing: border-box; top: 6px; right: 4px; width: 36px; height: 36px; border: 1px solid var(--rule-2); border-radius: 50%; opacity: 0; transition: opacity 0.2s; }
+.x-rail.is-folded .x-card:not(:hover, :focus-within) { clip-path: inset(6px 4px calc(100% - 44px) calc(100% - 42px) round 19px); border-color: transparent; transition-delay: 0.28s, 0.15s; }
+.x-rail.is-folded .x-card:not(:hover, :focus-within) > :not(.x-card-head),
+.x-rail.is-folded .x-card:not(:hover, :focus-within) .x-card-head > :not(svg) { opacity: 0; transition: opacity 0.2s 0.15s; }
+.x-rail.is-folded .x-card:not(:hover, :focus-within)::before { opacity: 1; transition: opacity 0.25s 0.55s; }
+
+
+/* ---------- Post header ---------- */
+.crumbs { font-size: 0.82rem; color: var(--ink-3); margin: 0 0 30px; }
+.crumbs a { border: 0; color: var(--ink-3); }
+.crumbs a:hover { color: var(--ink); }
+.crumbs span[aria-hidden] { margin: 0 6px; }
+
+.post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 0.85rem; color: var(--ink-3); margin-bottom: 14px; }
+.post-meta .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-2); background: var(--paper-3); border-radius: 999px; padding: 3px 9px;
+}
+
+.post h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.8rem, 4.2vw, 2.1rem); line-height: 1.16; letter-spacing: -0.008em;
+  font-weight: 400; margin: 0 0 14px; text-wrap: balance;
+}
+.post h1 .kicker { display: block; font-size: 0.42em; font-weight: 500; letter-spacing: 0; color: var(--ink-3); margin-bottom: 10px; }
+.dek { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 22px; text-wrap: pretty; }
+
+.byline { display: flex; align-items: center; gap: 12px; font-size: 0.92rem; color: var(--ink-2); margin-bottom: 26px; }
+.byline img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; }
+.byline b { color: var(--ink); font-weight: 600; }
+.byline .sep { color: var(--ink-4); }
+
+/* Contents chips for narrow screens */
+.chip-toc { display: none; }
+.chip-toc a { flex: none; border: 0; font-size: 0.8rem; color: var(--ink-3); background: var(--paper-3); padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+.chip-toc a:hover { color: var(--ink); }
+
+
+/* Hero thumbnail */
+.hero-fig { margin: 0 0 40px; }
+.hero-fig .frame { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--paper-2); aspect-ratio: 16 / 9; }
+.hero-fig .frame > img, .hero-fig .frame > svg { display: block; width: 100%; height: auto; }
+
+/* ---------- Article typography ---------- */
+article { font-family: var(--font-serif); font-size: 1.04rem; line-height: 1.56; color: var(--ink); }
+article > p, article li { text-wrap: pretty; }
+article p { margin: 0 0 1.15em; }
+article strong { color: var(--ink); font-weight: 600; }
+article h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem; line-height: 1.28; letter-spacing: -0.004em;
+  color: var(--ink); font-weight: 400; margin: 2.3em 0 0.55em; text-wrap: balance;
+}
+article h3 { font-family: var(--font-sans); font-size: 0.98rem; line-height: 1.4; color: var(--ink); font-weight: 600; margin: 1.9em 0 0.45em; letter-spacing: -0.004em; }
+article h2 + h3 { margin-top: 0.8em; }
+article ul, article ol { margin: 0 0 1.15em; padding-left: 1.3em; }
+article li { margin: 0.3em 0; }
+article li::marker { color: var(--ink-3); }
+article code {
+  font-family: var(--font-mono); font-size: 0.84em; background: var(--paper-3);
+  border-radius: 4px; padding: 0.12em 0.36em; color: var(--ink);
+}
+article hr { border: 0; border-top: 1px solid var(--rule); margin: 2.4em 0; }
+
+.lead { font-family: var(--font-serif); font-size: 1.12rem; line-height: 1.5; font-weight: 500; letter-spacing: -0.004em; color: var(--ink); }
+
+/* Section numbers */
+article h2 .n, article h3 .n { font-family: var(--font-mono); font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+article h2 .n { font-size: 0.6em; margin-right: 0.8em; vertical-align: 0.22em; }
+article h3 .n { font-size: 0.82em; margin-right: 0.6em; }
+
+/* Key takeaways: an editorial list between hairlines */
+.takeaways { margin: 2.2em 0 0.8em; font-family: var(--font-sans); }
+.takeaways .head { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.takeaways .head::after { content: ""; flex: 1; height: 1px; background: var(--ink); opacity: 0.85; }
+.takeaways ol { list-style: none; margin: 0; padding: 0; }
+.takeaways li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule-2); margin: 0; }
+.takeaways .k { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.takeaways p { margin: 0; font-size: 0.94rem; line-height: 1.55; color: var(--ink-2); }
+.takeaways p b { color: var(--ink); font-weight: 600; }
+
+/* Inline citations */
+a.cite {
+  border: 0; color: var(--accent-ink); font-size: 0.8em; font-weight: 600;
+  font-variant-numeric: tabular-nums; padding: 0 1px; white-space: nowrap;
+}
+a.cite:hover { color: var(--accent); }
+
+/* Margin-free callout used for rules of thumb */
+.rule-box {
+  font-family: var(--font-sans);
+  margin: 1.6em 0; padding: 16px 20px; border-radius: 12px;
+  background: var(--paper-2); border: 1px solid var(--rule);
+  font-size: 1rem; line-height: 1.6;
+}
+.rule-box .label { display: block; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 6px; }
+.rule-box p:last-child { margin-bottom: 0; }
+
+/* ---------- Figure cards ---------- */
+.viz { margin: 2.4em 0 2.6em; font-family: var(--font-sans); }
+.viz .vh h4 { font-size: 1rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; color: var(--ink); margin: 0 0 4px; text-wrap: balance; }
+.viz .vh .vdek { font-size: 0.9rem; line-height: 1.45; color: var(--ink-3); margin: 0 0 12px; }
+.viz .vbody { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; overflow: hidden; }
+.viz .vbody.flush { padding: 0; }
+.viz .src { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.78rem; color: var(--ink-3); margin-top: 10px; }
+.viz .src b { color: var(--ink-2); font-weight: 600; }
+.viz figcaption { font-size: 0.84rem; line-height: 1.55; color: var(--ink-3); margin-top: 6px; }
+.viz figcaption b { color: var(--ink-2); font-weight: 600; }
+.mono-label { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-4); }
+
+/* Segmented toggle shared by trajectory figures and tabs */
+.seg-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--paper-3); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg-toggle::-webkit-scrollbar { display: none; }
+.seg-toggle button {
+  flex: none; white-space: nowrap;
+  font: inherit; font-size: 0.8rem; font-weight: 500; color: var(--ink-3);
+  border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.seg-toggle button:hover { color: var(--ink); }
+.seg-toggle button[aria-selected="true"], .seg-toggle button[aria-pressed="true"] { background: var(--paper-2); color: var(--ink); box-shadow: 0 1px 2px rgba(24, 24, 22, 0.08); }
+
+/* ---------- Design-space figure ---------- */
+.space { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.space .col { display: flex; flex-direction: column; gap: 6px; }
+.space .col-head { display: flex; align-items: baseline; gap: 6px; padding: 0 2px 6px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
+.space .num { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent-ink); }
+.space .name { font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+.space .opt { font-size: 0.8rem; line-height: 1.35; color: var(--ink-2); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 7px 9px; }
+.space .opt.main { border-color: var(--accent); background: var(--accent-tint); color: var(--ink); }
+.space .opt small { display: block; color: var(--ink-3); font-size: 0.72rem; margin-top: 2px; }
+@media (max-width: 640px) { .space { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } }
+
+/* ---------- Query cards ---------- */
+.qcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.qcard { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 13px; display: flex; flex-direction: column; gap: 8px; }
+.qcard .q { font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.55; color: var(--ink); white-space: pre-wrap; }
+.qcard .meta { margin-top: auto; display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-4); }
+.qcard.rich { border-color: var(--accent); }
+.swipe { display: none; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-4); margin-left: 6px; }
+
+/* ---------- Trajectory viewer ---------- */
+.traj { font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.55; color: var(--ink); }
+.traj-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--rule); font-family: var(--font-sans); }
+.traj-bar .harness { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.turns { list-style: none; margin: 0; padding: 6px 0; }
+.turn { display: grid; grid-template-columns: 4px 92px minmax(0, 1fr); column-gap: 12px; padding: 7px 14px 7px 0; position: relative; }
+.turn::before { content: ""; grid-column: 1; border-radius: 0 2px 2px 0; background: transparent; }
+.turn.gen::before { background: var(--accent); }
+.turn.ctx::before { background: repeating-linear-gradient(to bottom, var(--rule-2) 0 4px, transparent 4px 7px); }
+.turn .role { grid-column: 2; font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-4); padding-top: 2px; }
+.turn.gen .role { color: var(--accent-ink); }
+.turn .tx { grid-column: 3; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; min-width: 0; }
+.turn.ctx .tx { color: var(--ink-3); }
+.turn.think .tx { color: var(--ink-2); }
+.turn .tx .tool { color: var(--accent-ink); font-weight: 500; font-style: normal; }
+.turn .tx .k { color: var(--ink-3); }
+.turn .tx .fold { display: inline-block; color: var(--ink-4); background: var(--paper-3); border-radius: 4px; padding: 0 6px; margin: 2px 0; font-style: normal; }
+.turn .tx img { display: block; margin-top: 6px; border: 1px solid var(--rule); border-radius: 6px; max-width: 220px; }
+.turn + .turn { border-top: 1px dashed transparent; }
+
+/* Long trajectories start collapsed; blog.js adds the toggle */
+.traj.collapsible.is-collapsed .turns { max-height: 470px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.traj-expand { display: block; margin: 4px auto 12px; font: inherit; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; color: var(--accent-ink); background: var(--accent-tint); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.traj-expand:hover { background: #F0D9CB; }
+
+/* Hint and leak states (hint-distillation figure) */
+.turn.hint { background: var(--accent-soft); }
+.turn.hint::before { background: var(--accent); opacity: 0.35; }
+.turn.hint .role { color: var(--accent-ink); }
+.turn.hint .tx { color: var(--ink); }
+.turn .removed { display: none; color: var(--ink-4); }
+.traj[data-view="train"] .turn.hint, .traj[data-view="leak"] .turn.hint { background: transparent; }
+.traj[data-view="train"] .turn.hint .tx > :not(.removed), .traj[data-view="leak"] .turn.hint .tx > :not(.removed) { display: none; }
+.traj[data-view="train"] .turn.hint .removed, .traj[data-view="leak"] .turn.hint .removed { display: inline; }
+.traj[data-view="train"] .turn.hint::before, .traj[data-view="leak"] .turn.hint::before { background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); opacity: 0.5; }
+.traj .alt { display: none; }
+.traj[data-view="leak"] .alt { display: inline; }
+.traj[data-view="leak"] .main-only { display: none; }
+mark.leak { background: transparent; color: inherit; text-decoration: underline wavy var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.traj-verdict { display: none; margin: 0 14px 12px; padding: 9px 12px; border-radius: 8px; font-family: var(--font-sans); font-size: 0.82rem; line-height: 1.45; }
+.traj[data-view="train"] .traj-verdict.ok { display: block; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-2); }
+.traj[data-view="leak"] .traj-verdict.bad { display: block; background: var(--accent-tint); border: 1px solid rgba(193, 95, 60, 0.35); color: var(--ink); }
+.traj[data-view="rollout"] .traj-verdict.roll { display: block; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-2); }
+.traj-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 14px 12px; border-top: 1px solid var(--rule); font-family: var(--font-sans); font-size: 0.76rem; color: var(--ink-3); }
+.traj-legend i { display: inline-block; width: 4px; height: 12px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.traj-legend .l-gen { background: var(--accent); }
+.traj-legend .l-ctx { background: repeating-linear-gradient(to bottom, var(--rule-2) 0 3px, transparent 3px 5px); }
+.traj-legend .l-hint { background: var(--accent); opacity: 0.35; }
+/* Phones: role labels run inline with the text to save height */
+@media (max-width: 560px) {
+  .traj { font-size: 0.72rem; }
+  .turn { display: block; padding: 6px 12px 6px 14px; }
+  .turn::before { position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; }
+  .turn .role { display: inline; margin-right: 6px; }
+  .turn .tx { display: inline; }
+  .turn .tx svg.shot { display: block; margin-top: 6px; }
+}
+
+/* Harness tabs */
+.tab-panels > [role="tabpanel"][hidden] { display: none; }
+.harness-note { font-family: var(--font-sans); font-size: 0.8rem; line-height: 1.5; color: var(--ink-3); padding: 10px 14px 12px; border-top: 1px solid var(--rule); }
+.harness-note b { color: var(--ink-2); font-weight: 600; }
+
+/* ---------- Rejected trajectories ---------- */
+.rejects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.reject { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.reject .why { display: flex; flex-direction: column; gap: 2px; }
+.reject .why b { font-size: 0.86rem; color: var(--ink); font-weight: 600; }
+.reject .why span { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); white-space: nowrap; }
+.reject svg { display: block; width: 100%; height: auto; }
+.reject .snip { font-family: var(--font-mono); font-size: 0.68rem; line-height: 1.5; color: var(--ink-2); background: var(--paper-2); border-radius: 6px; padding: 7px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reject .snip em { font-style: normal; color: var(--accent-ink); }
+.reject p { font-size: 0.8rem; line-height: 1.45; color: var(--ink-3); margin: 0; }
+
+
+/* ---------- Recipe map (scatter) ---------- */
+.recipe-map svg { display: block; width: 100%; height: auto; }
+.recipe-map .axis { fill: none; stroke: var(--rule-2); stroke-width: 1; }
+.recipe-map .grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 4; }
+.recipe-map .ax-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; fill: var(--ink-3); }
+.recipe-map .tick { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-4); }
+.recipe-map .pt { fill: var(--paper-2); stroke: var(--accent); stroke-width: 2.25; }
+.recipe-map .pt.best { fill: var(--accent); }
+.recipe-map .pt-label { font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; fill: var(--ink); }
+.recipe-map .pt-sub { font-family: var(--font-sans); font-size: 12px; fill: var(--ink-3); }
+
+/* ---------- Two-stage SFT schematic ---------- */
+.stages { display: grid; gap: 12px; }
+.stage-row { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: center; }
+.stage-row .sname { font-size: 0.84rem; font-weight: 600; color: var(--ink); line-height: 1.3; }
+.stage-row .sname small { display: block; font-weight: 400; color: var(--ink-3); font-size: 0.74rem; }
+.mix { display: flex; height: 34px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.mix span { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.04em; color: var(--paper-2); white-space: nowrap; overflow: hidden; min-width: 0; }
+.mix .d1 { background: #2B2A26; } .mix .d2 { background: #57534A; } .mix .d3 { background: #847E71; } .mix .d4 { background: #ADA696; color: var(--ink); }
+.mix .focus { background: var(--accent); }
+.stage-arrow { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-4); padding-left: 140px; letter-spacing: 0.06em; }
+.mix-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.76rem; color: var(--ink-3); margin-top: 4px; }
+.mix-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 560px) { .stage-row { grid-template-columns: 1fr; gap: 6px; } .stage-arrow { padding-left: 0; } }
+
+/* ---------- Split-brain grid ---------- */
+.brain { display: grid; grid-template-columns: 112px repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.brain .h { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); display: flex; align-items: flex-end; padding: 0 4px 2px; }
+.brain .rh { align-items: center; }
+.brain .cell { border-radius: 10px; padding: 12px; min-height: 92px; font-size: 0.8rem; line-height: 1.45; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.brain .cell b { font-size: 0.86rem; }
+.brain .cell .st { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.brain .trained { background: var(--gen); color: var(--paper-2); }
+.brain .trained .st { color: #CFC8B8; }
+.brain .missing { background: var(--accent-tint); border: 1.5px dashed var(--accent); color: var(--ink); }
+.brain .missing .st { color: var(--accent-ink); }
+.brain .fine { background: var(--paper); border: 1px solid var(--rule); color: var(--ink-3); }
+.brain-views { margin-bottom: 14px; }
+.brain[data-view="mixed"] .missing { background: var(--gen); color: var(--paper-2); border-color: transparent; }
+.brain[data-view="mixed"] .missing .st { color: #CFC8B8; }
+.brain .when-mixed { display: none; }
+.brain[data-view="mixed"] .when-mixed { display: inline; }
+.brain[data-view="mixed"] .when-split { display: none; }
+@media (max-width: 560px) { .brain { grid-template-columns: 76px repeat(2, minmax(0, 1fr)); } .brain .cell { min-height: 110px; } }
+
+/* ---------- Tables ---------- */
+.tbl-wrap { overflow-x: auto; margin: 0; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; line-height: 1.45; }
+.tbl th { text-align: left; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding: 14px 10px 8px; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+.tbl th:first-child, .tbl td:first-child { padding-left: 16px; }
+.tbl th:last-child, .tbl td:last-child { padding-right: 16px; }
+.tbl td:nth-child(2) { white-space: nowrap; }
+.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--rule); color: var(--ink-2); vertical-align: top; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.tbl tr.current td { background: var(--accent-tint); }
+.tbl tr.current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.tbl .badge { display: block; width: max-content; margin-top: 4px; font-family: var(--font-mono); font-size: 0.6rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); background: var(--paper-2); border: 1px solid rgba(193, 95, 60, 0.35); border-radius: 999px; padding: 1px 7px; }
+@media (max-width: 719px) { table.tbl { min-width: 680px; } }
+
+/* ---------- End matter ---------- */
+.post-end { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--rule); font-size: 0.92rem; color: var(--ink-2); }
+.post-end h2 { font-size: 1.15rem; font-weight: 600; color: var(--ink); margin: 0 0 14px; letter-spacing: -0.01em; }
+.post-end section + section { margin-top: 40px; }
+.refs { margin: 0; padding-left: 0; list-style: none; counter-reset: ref; }
+.refs li { display: grid; grid-template-columns: 34px minmax(0, 1fr); font-size: 0.86rem; line-height: 1.5; margin: 0 0 10px; color: var(--ink-2); }
+.refs li::before { counter-increment: ref; content: "[" counter(ref) "]"; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.refs li:target { background: var(--accent-soft); border-radius: 6px; }
+/* blog.js shows the first references under a fade and puts a quiet text toggle below them;
+   the <details> summary is the fallback without JS and looks the same */
+.refs-wrap.is-clipped .refs { max-height: 10.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.refs-more, .refs-box summary { display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 0; padding: 4px 0; font: inherit; font-family: var(--font-sans); font-size: 0.84rem; font-weight: 500; color: var(--ink-2); background: none; border: 0; cursor: pointer; list-style: none; }
+.refs-box summary { margin-bottom: 12px; }
+.refs-more::after, .refs-box summary::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.refs-more[aria-expanded="true"]::after, .refs-box[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.refs-more:hover, .refs-box summary:hover { color: var(--ink); }
+.refs-box summary::-webkit-details-marker { display: none; }
+.refs .t { color: var(--ink); }
+.bib { position: relative; }
+.bib pre { margin: 0; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.6; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; overflow-x: auto; color: var(--ink-2); }
+.bib button { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 0.74rem; color: var(--ink-2); background: var(--paper-3); border: 0; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.bib button:hover { color: var(--ink); }
+.share-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.pill-link { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 500; color: var(--ink); background: var(--paper-3); border: 0; border-radius: 999px; padding: 6px 13px; }
+.pill-link:hover { background: var(--accent-tint); color: var(--accent-ink); }
+.pill-link svg { width: 13px; height: 13px; fill: currentColor; }
+
+/* Footer: shared with the homepage, see /nav.css (.site-footer) */
+
+/* ---------- Blog index ---------- */
+.blog-index { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 80px; }
+.blog-index h1 { font-family: var(--font-serif); font-size: clamp(1.8rem, 4.2vw, 2.1rem); font-weight: 400; letter-spacing: -0.008em; margin: 0 0 10px; }
+.blog-index .intro { color: var(--ink-2); margin: 0 0 34px; font-size: 1.02rem; }
+.post-list { list-style: none; margin: 0; padding: 0; }
+.post-item { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 28px; align-items: center; padding: 26px 0; border-top: 1px solid var(--rule); }
+.post-item:last-child { border-bottom: 1px solid var(--rule); }
+.post-item .date { font-size: 0.8rem; color: var(--ink-3); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.post-item h2 { font-family: var(--font-serif); font-size: 1.22rem; line-height: 1.3; font-weight: 400; letter-spacing: -0.004em; margin: 0 0 6px; }
+.post-item h2 a { border: 0; }
+.post-item p { margin: 0 0 10px; color: var(--ink-2); font-size: 0.95rem; line-height: 1.55; }
+.post-item .actions { display: flex; gap: 14px; font-size: 0.86rem; font-weight: 600; }
+.post-item .actions a { border: 0; color: var(--ink); }
+.post-item .thumb { display: block; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper-2); aspect-ratio: 16 / 9; }
+.post-item .thumb img, .post-item .thumb svg, .post-item .thumb video { display: block; width: 100%; height: auto; }
+.post-item.soon { opacity: 0.78; }
+.post-item.soon h2 { color: var(--ink-2); }
+.soon-pill { display: inline-block; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent-tint); border-radius: 999px; padding: 3px 9px; }
+@media (max-width: 680px) { .post-item { grid-template-columns: 1fr; gap: 14px; } .post-item .thumb { order: -1; } }
+
+/* Phones: card rows scroll sideways instead of stacking */
+@media (max-width: 719px) {
+  article { font-size: 1rem; line-height: 1.55; }
+  .qcards, .rejects { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; align-items: start; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; scrollbar-width: thin; }
+  .qcard, .reject { scroll-snap-align: start; }
+  .swipe { display: inline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+
+@media print {
+  .top-nav, .secbar, .toc, .chip-toc, .x-rail, .share-row, .bib button, .seg-toggle { display: none !important; }
+  body { background: #fff; }
+}
+
+/* ---------- Section bar: the contents on narrow screens, sticky under the top bar ---------- */
+.secbar {
+  position: sticky; top: 61px; z-index: 90;
+  margin: -2rem 0 2rem;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-sans);
+}
+.secbar-inner { position: relative; max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+.secbar-btn {
+  display: flex; align-items: center; gap: 14px; width: 100%; height: 44px; padding: 0;
+  border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer;
+}
+.secbar-btn .k { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-3); min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.secbar-btn .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secbar-btn svg { flex: none; width: 16px; height: 16px; color: var(--ink-2); transition: transform 0.2s; }
+.secbar[data-open] .secbar-btn svg { transform: rotate(180deg); }
+.secbar-list {
+  position: absolute; left: clamp(16px, 4vw, 48px); right: clamp(16px, 4vw, 48px); top: 100%;
+  margin: 0; padding: 6px 0; list-style: none;
+  background: var(--paper); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 12px 12px;
+  box-shadow: 0 16px 32px rgba(20, 20, 19, 0.08);
+  max-height: min(70vh, 520px); overflow-y: auto;
+}
+.secbar-list[hidden] { display: none; }
+.secbar-list a {
+  display: flex; gap: 14px; align-items: baseline; padding: 9px 16px; border: 0;
+  font-size: 0.9rem; color: var(--ink-2);
+}
+.secbar-list a .k { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-4); min-width: 1.6em; }
+.secbar-list a:hover { background: var(--paper-2); color: var(--ink); }
+.secbar-list a.is-active { color: var(--ink); font-weight: 600; }
+.secbar-list a.is-active .k { color: var(--accent-ink); }
+.secbar-list li.sub:not(.is-open) { display: none; }
+.secbar-list li.sub a { padding: 5px 16px 5px 30px; font-size: 0.84rem; color: var(--ink-3); }
+.secbar-list li.sub a .k { font-size: 0.72rem; }
+.secbar-list li.sub a:hover, .secbar-list li.sub a.is-active { color: var(--ink); }
+.secbar-list li.sub a.is-active { font-weight: 500; }
+@media (min-width: 1180px) {
+  .secbar { display: none; }
+}
+@media (max-width: 699px) {
+  .secbar { top: 55px; }
+  .secbar-btn { height: 42px; font-size: 0.86rem; }
+}
+
+/* Frontier SFT: additions to blog.css, with the same tokens as the CDUP page. */
+:root { --grey: #8F8C81; --win: #FFFEFC; }
+
+/* ---------- Drawings (art.js) ---------- */
+.pel { display: block; width: 100%; height: auto; }
+.pel path, .pel ellipse, .pel circle { stroke-linecap: round; stroke-linejoin: round; }
+.pel .ground { stroke: #D1CFC5; stroke-width: 2.5; }
+.pel .tire { fill: none; stroke: #3D3D3A; stroke-width: 4.6; }
+.pel .spoke { fill: none; stroke: #CFCCC0; stroke-width: 1.3; }
+.pel .hub { fill: #3D3D3A; }
+.pel .tube { fill: none; stroke: #C15F3C; stroke-width: 4.8; }
+.pel .tube.thin { stroke: #3D3D3A; stroke-width: 3.6; }
+.pel .ring { fill: #FAF9F5; stroke: #3D3D3A; stroke-width: 3; }
+.pel .pedal { stroke: #3D3D3A; stroke-width: 4.5; }
+.pel .saddle { fill: #3D3D3A; }
+.pel .body, .pel .tail { fill: #FFFEFC; stroke: #141413; stroke-width: 3.2; }
+.pel .wing { fill: #E4E1D7; stroke: #141413; stroke-width: 3.2; }
+.pel .feather, .pel .crest { fill: none; stroke: #141413; stroke-width: 2.2; }
+.pel .bill { fill: #D9A441; stroke: #141413; stroke-width: 2.8; }
+.pel .pouch { fill: #EBC989; stroke: #141413; stroke-width: 2.8; }
+.pel .eye { fill: #141413; }
+.pel .leg { fill: none; stroke: #D9A441; stroke-width: 5; }
+.pel .foot { fill: #D9A441; stroke: #D9A441; stroke-width: 2.5; }
+.pel .back { opacity: 0.6; }
+.bot { flex: none; display: block; width: 40px; height: auto; color: var(--ink); overflow: visible; }
+.bot .body, .bot .tip { fill: currentColor; }
+.bot .tip { fill: var(--accent); }
+.bot .eye { fill: var(--paper); }
+.bot .smile { fill: none; stroke: var(--paper); stroke-width: 6; stroke-linecap: round; }
+
+/* ---------- Shared pieces ---------- */
+.film, .viz { --radius: 10px; }
+.viz p { text-wrap: pretty; }
+/* Figure titles stay below the h3 (0.98rem) in the hierarchy, and card titles below them. */
+.viz .vh h4 { font-size: 0.9rem; letter-spacing: -0.004em; margin-bottom: 3px; }
+.viz .vh .vdek { font-size: 0.84rem; margin-bottom: 11px; }
+.viz h5 { margin: 0; font-size: 0.86rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.pic { display: block; min-width: 0; padding: 5px 6px; border: 1px solid var(--rule-2); border-radius: var(--radius); background: var(--win); }
+.pic.is-shot { background: #F1EFE6; }
+.pic > img, .br-art img { display: block; width: 100%; height: auto; border-radius: 5px; }
+.arr { flex: none; width: 26px; height: 12px; fill: none; stroke: var(--grey); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mk { flex: none; width: 16px; height: 16px; }
+.mk circle { fill: var(--ink); }
+.mk path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mk.no circle { fill: none; stroke: var(--accent); stroke-width: 1.2; }
+.mk.no path { stroke: var(--accent-ink); }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.viz button:focus-visible, .film button:focus-visible, .viz input:focus-visible, .film input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bot .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+
+/* ---------- The film ---------- */
+.film { display: grid; grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr); gap: 26px; align-items: start; margin: 0 0 10px; font-family: var(--font-sans); }
+.film-stage { min-width: 0; }
+.film canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); cursor: pointer; }
+.film-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.film-play { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--paper-3); color: var(--ink); cursor: pointer; }
+.film-play:hover { background: var(--accent-tint); color: var(--accent-ink); }
+.film-play svg { width: 14px; height: 14px; fill: currentColor; }
+.film-play .i-play, .film-play[data-paused] .i-pause { display: none; }
+.film-play[data-paused] .i-play { display: inline; }
+.film-chapters { list-style: none; margin: 0; padding: 0; }
+.film-chapters li { margin: 0; }
+.film-chapters button {
+  position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: baseline; width: 100%; padding: 11px 0 12px;
+  border: 0; border-bottom: 1px solid var(--rule-2); background: none; font: inherit; text-align: left; color: var(--ink-3); cursor: pointer;
+}
+.film-chapters li:first-child button { padding-top: 0; }
+.film-chapters li:last-child button { border-bottom-color: transparent; }
+.film-chapters button::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.film-chapters button[aria-current="true"]::after { transform: scaleX(var(--p, 0)); }
+.film-chapters .k { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-4); }
+.film-chapters b { display: block; font-size: 0.88rem; line-height: 1.4; font-weight: 600; color: var(--ink-2); }
+.film-chapters .tx > span { display: block; margin-top: 2px; font-size: 0.82rem; line-height: 1.45; }
+.film-chapters button:hover b, .film-chapters button[aria-current="true"] b { color: var(--ink); }
+.film-chapters button[aria-current="true"] { color: var(--ink-2); }
+.film-chapters button[aria-current="true"] .k { color: var(--accent-ink); }
+
+/* ---------- Figure 1: three sources of tasks ---------- */
+.tk { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: 22px; align-items: center; margin-top: 14px; }
+.tk-map { display: block; width: 100%; height: auto; overflow: visible; }
+.tk-map .region { fill: #EAE7DC; }
+.tk-map text { font: 500 13.5px var(--font-sans); fill: var(--ink-3); text-anchor: middle; }
+.tk-map .dots circle { fill: #BAB6A8; transition: fill 0.3s; }
+.tk-map .dots.on circle { fill: var(--accent); }
+.tk-map .dots.on circle { animation: dot 0.4s both; animation-delay: calc(var(--d) * 0.5); transform-box: fill-box; transform-origin: center; }
+@keyframes dot { from { transform: scale(0.2); } 70% { transform: scale(1.3); } }
+.tk-map .ring { fill: none; stroke: var(--ink); stroke-width: 2; transition: transform 0.5s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.tk-card { min-width: 0; }
+.tk-card.pop > * { animation: pop 0.35s both; }
+.tk-card.pop > :nth-child(2) { animation-delay: 0.07s; }
+.tk-card.pop > :nth-child(3) { animation-delay: 0.14s; }
+.tk-pic { display: flex; align-items: center; height: 96px; }
+.tk-flow { display: flex; align-items: center; gap: 12px; width: 100%; }
+.tk-flow .pic { flex: 0 1 118px; padding: 4px; }
+.tk-flow .tk-glyph { display: grid; flex: 0 0 104px; place-items: center; }
+.tk-glyph svg { width: 78px; height: 78px; fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; }
+.tk-glyph .dot { fill: var(--accent); stroke: none; }
+.tk-plus { flex: none; font-weight: 500; color: var(--ink-3); }
+.tk-flow:has(.tk-users) .pic { flex: 0 0 112px; }
+.tk-users { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.tk-users small { font-size: 0.72rem; color: var(--ink-3); }
+.tk-users span { overflow: hidden; padding: 3px 8px; border: 1px solid var(--rule-2); border-radius: 6px; background: var(--paper); font-size: 0.74rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.tk-lab { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; line-height: 1.35; color: var(--ink-3); }
+.tk-q { min-height: 6.6em; margin: 12px 0 10px; padding: 11px 13px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--rule-2); font-size: 0.86rem; line-height: 1.5; color: var(--ink); }
+.tk-note { min-height: 4.4em; margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--ink-3); }
+
+/* ---------- Figure 2: three levels of specificity ---------- */
+.vf-axis { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); }
+.vf-axis span { line-height: 1.35; } .vf-axis span:last-child { text-align: right; }
+.vf-axis small { display: block; font-size: 0.76rem; font-weight: 400; color: var(--ink-3); }
+.vf-axis i { position: relative; flex: 1; height: 1.8px; background: var(--grey); }
+.vf-axis i::before, .vf-axis i::after { content: ""; position: absolute; top: -3.2px; width: 6px; height: 6px; border: solid var(--grey); border-width: 1.8px 0 0 1.8px; }
+.vf-axis i::before { left: 0; transform: rotate(-45deg); }
+.vf-axis i::after { right: 0; transform: rotate(135deg); }
+.vf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto auto auto; gap: 0 12px; }
+.vf section { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 10px; min-width: 0; padding: 13px 14px 14px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--paper); }
+.vf-q { margin: 0; padding: 9px 11px; border: 1px solid var(--rule-2); border-radius: var(--radius); background: var(--paper-2); font-size: 0.8rem; line-height: 1.45; color: var(--ink); }
+.vf-two, .vf-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; min-width: 0; }
+.vf-d { display: grid; gap: 4px; min-width: 0; }
+.vf-d small { font-size: 0.74rem; text-align: center; color: var(--ink-3); }
+.vf .pic { padding: 4px; } .vf .pic img { height: 74px; object-fit: contain; }
+.vf-list ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 0.76rem; line-height: 1.3; color: var(--ink-2); }
+.vf-list li { display: flex; align-items: center; gap: 6px; margin: 0; }
+.vf-list .mk { width: 13px; height: 13px; }
+.vf-how { margin: 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.8rem; line-height: 1.4; color: var(--ink-3); }
+.vf-how b { display: block; font-weight: 600; color: var(--ink); }
+
+/* ---------- Figure 3: harnesses ---------- */
+.hn-bar { padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+.hn-panels { display: grid; }
+.hn-panel { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; visibility: hidden; opacity: 0; transition: opacity 0.2s; }
+.hn-panel.on { visibility: visible; opacity: 1; }
+.hn-panel ol { flex: 1; list-style: none; margin: 0; padding: 14px 18px 6px; }
+.hn-panel li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; margin: 0 0 10px; }
+.hn-panel li > span { padding-top: 1px; font-size: 0.78rem; line-height: 1.55; font-weight: 600; color: var(--ink); }
+.hn-panel li:not(.call) > span { font-weight: 400; color: var(--ink-3); }
+.hn-panel .tx { font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.hn-panel .tx b { font-weight: 500; color: var(--accent-ink); }
+.hn-panel .back .tx { color: var(--ink-3); }
+.hn-panel .none .tx { font-family: var(--font-sans); font-size: 0.84rem; white-space: normal; color: var(--ink-2); }
+.fold { font-style: normal; padding: 0 5px; border-radius: 4px; background: var(--paper-3); color: var(--ink-3); }
+.hn-shot .pic { width: 128px; }
+.hn-panel p { margin: 0; padding: 10px 18px 13px; border-top: 1px solid var(--rule); font-size: 0.84rem; line-height: 1.5; color: var(--ink-2); }
+
+/* ---------- Figure 4: four ways ---------- */
+.wy-scene { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.wy-who { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wy-who small { font-size: 0.76rem; color: var(--ink-3); }
+.wy-who .bot { width: 46px; }
+.wy-who.is-other .bot { width: 60px; color: var(--accent); }
+.wy-who.is-other .bot .tip { fill: var(--ink); }
+.wy-one { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); gap: 20px; align-items: center; padding: 2px 6px 18px; }
+.wy-one p { margin: 3px 0 0; font-size: 0.84rem; line-height: 1.45; color: var(--ink-2); }
+.wy-one .pic { width: 168px; }
+.wy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wy-grid section { display: flex; flex-direction: column; min-width: 0; padding: 13px 14px 12px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--paper); }
+.wy-grid .wy-scene { height: 128px; margin: 6px 0 10px; }
+.wy-grid .pic { width: 124px; }
+.wy-one .pic, .wy-grid .pic { padding: 4px; }
+.wy-one .pic img, .wy-grid .pic img { display: block; width: 100%; height: auto; border-radius: 5px; }
+.wy-grid section > p { margin: 8px 0 0; font-size: 0.82rem; line-height: 1.4; color: var(--ink-3); }
+.wy-grid section > p.wy-got { margin-top: 2px; color: var(--ink-2); }
+.wy-got b, .wy-one p b { color: var(--ink); font-weight: 600; }
+.wy-many { display: grid; grid-template-columns: repeat(3, 62px); gap: 6px; }
+.wy-many > span { position: relative; padding: 3px 4px; border: 1px solid var(--rule); border-radius: 8px; background: var(--win); }
+.wy-many > span:not(.keep) img { opacity: 0.45; }
+.wy-many img { display: block; width: 100%; height: 40px; object-fit: cover; border-radius: 5px; }
+.wy-many .keep { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.wy-many .mk { position: absolute; right: -6px; top: -6px; }
+.wy-part { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wy-part small { font-size: 0.76rem; color: var(--ink-3); }
+.wy-deck { display: grid; align-content: start; width: 106px; height: 88px; padding-top: 5px; }
+.wy-grid .wy-deck .pic { grid-area: 1 / 1; width: 82px; height: fit-content; padding: 3px; border-radius: 8px; }
+.wy-deck .pic:nth-child(2) { transform: translate(12px, 11px); }
+.wy-deck .pic:nth-child(3) { transform: translate(24px, 22px); }
+.wy-doc { display: grid; gap: 5px; width: 96px; padding: 8px 9px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--win); }
+.wy-doc i { height: 4px; border-radius: 2px; background: #CFCBBE; }
+.wy-doc i:first-child { width: 55%; } .wy-doc i:nth-child(3) { width: 80%; } .wy-doc i:last-child { width: 68%; }
+.wy-doc img { display: block; width: 62px; height: auto; margin: 1px 0; border-radius: 4px; }
+.wy-hint { padding: 5px 9px; border: 1.5px dashed var(--accent); border-radius: 9px; background: var(--accent-tint); font-size: 0.74rem; line-height: 1.3; text-align: center; color: var(--accent-ink); }
+
+/* ---------- Figure 5: rejection sampling ---------- */
+.rj-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px 26px; align-items: end; margin-bottom: 16px; }
+.rj-need > span { display: block; margin-bottom: 7px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+.rj-need > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.rj-need button { padding: 4px 10px; border: 1px solid var(--rule-2); border-radius: 99px; background: transparent; font: inherit; font-size: 0.78rem; color: var(--ink-3); cursor: pointer; }
+.rj-need button small { margin-left: 6px; font-family: var(--font-mono); font-size: 0.7rem; opacity: 0.65; }
+.rj-need button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.rj-sum { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--ink-2); }
+.rj-sum b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+.rj { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 20px; align-items: start; }
+.rj-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.rj-grid button { min-width: 0; padding: 3px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.rj-grid img, .rj-big img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 5px; }
+.rj-grid img { opacity: 0.4; transition: opacity 0.2s; }
+.rj-grid button:hover img { opacity: 0.8; }
+.rj-grid button.keep { border-color: var(--ink-3); box-shadow: 0 0 0 1px var(--ink-3); }
+.rj-grid button.keep img, .rj-grid button[aria-pressed="true"] img { opacity: 1; }
+.rj-grid button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.rj-big { padding: 6px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--win); }
+.rj-side ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.rj-side li { display: flex; align-items: center; gap: 9px; margin: 0; padding: 3.5px 0; font-size: 0.84rem; line-height: 1.35; color: var(--ink-2); }
+.rj-side li.bad { color: var(--accent-ink); }
+.rj-side li.skip { opacity: 0.4; }
+.rj-side li .m { display: flex; }
+.rj-side p { margin: 9px 0 0; padding-top: 9px; border-top: 1px solid var(--rule-2); font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
+.rj-side p b { font-weight: 600; color: var(--ink); }
+
+/* Sliders */
+.film input[type="range"], .rj input[type="range"], .rj-top input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 26px; margin: 0; background: none; cursor: pointer; }
+.film input::-webkit-slider-runnable-track, .rj-top input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / var(--p, 0%) 100% no-repeat, var(--rule-2); }
+.film input::-moz-range-track, .rj-top input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / var(--p, 0%) 100% no-repeat, var(--rule-2); }
+.film input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--accent); }
+.film input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--accent); }
+.rj-top input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border: 3px solid var(--paper-2); outline: 1.5px solid var(--accent); border-radius: 50%; background: var(--accent); }
+.rj-top input::-moz-range-thumb { width: 15px; height: 15px; border: 3px solid var(--paper-2); outline: 1.5px solid var(--accent); border-radius: 50%; background: var(--accent); }
+
+/* ---------- Table 1: ways to verify ---------- */
+.tbl-checks th:nth-child(1) { width: 19%; } .tbl-checks th:nth-child(2) { width: 26%; } .tbl-checks th:nth-child(3) { width: 31%; }
+.tbl.tbl-checks td:first-child, .tbl.tbl-checks td:nth-child(2) { white-space: normal; }
+.tbl-checks .grp th { width: auto; padding: 8px 16px 7px; border-bottom: 1px solid var(--rule); background: var(--paper-3); color: var(--ink-2); }
+.tbl-checks .lim { color: var(--ink-3); }
+.tbl-checks .ex { display: block; }
+
+/* ---------- Figure 6: removing the hint ---------- */
+.ht-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+.ht { display: grid; grid-template-columns: minmax(0, 1fr) 236px; min-height: 500px; }
+.ht-turns { list-style: none; margin: 0; padding: 14px 18px 10px; }
+.ht-turns li { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; margin: 0; padding: 4px 0; font-size: 0.84rem; line-height: 1.5; color: var(--ink); }
+.ht-turns li > span:first-child { font-size: 0.78rem; line-height: 1.6; color: var(--ink-3); }
+.ht-turns .think .tx { color: var(--ink-2); font-style: italic; }
+.ht-turns .call .tx { font-family: var(--font-mono); font-size: 0.78rem; }
+.ht-turns .call b { font-weight: 500; }
+.ht-turns .pic { width: 150px; }
+.ht-turns .pic, .ht-big .pic { padding: 4px; }
+.ht-turns .pic { overflow: hidden; }
+.ht-turns .pic img { transform: scale(1.75); transform-origin: 38% 62%; }
+.ht-turns .pic img, .ht-big img { display: block; width: 100%; height: auto; border-radius: 5px; }
+.ht-turns .zoom .pic { padding: 0; overflow: hidden; }
+.ht-turns .hint .tx { padding: 7px 11px; border: 1.5px dashed var(--accent); border-radius: 9px; background: var(--accent-tint); color: var(--accent-ink); }
+.ht-turns .hint > span:first-child { padding-top: 7px; color: var(--accent-ink); font-weight: 600; }
+.ht-turns s { text-decoration: none; }
+.ht-turns .hint i { display: none; font-style: normal; font-size: 0.78rem; }
+[data-vw="train"] .hint .tx { background: none; border-color: var(--rule-2); color: var(--ink-3); }
+[data-vw="train"] .hint s { display: none; }
+[data-vw="train"] .hint i { display: inline; }
+[data-vw="train"] .hint > span:first-child { color: var(--ink-3); font-weight: 400; }
+mark.un { background: none; color: inherit; border-radius: 4px; transition: background 0.3s; }
+[data-vw="train"] mark.un, .pp-traj mark.un { background: #F3D3C3; box-shadow: 0 0 0 3px #F3D3C3; color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ht-side { display: flex; flex-direction: column; justify-content: center; padding: 16px 18px; border-left: 1px solid var(--rule); background: var(--paper); }
+.ht-big { margin-bottom: 14px; }
+.ht-all { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 18px; padding: 14px 18px 15px; border-top: 1px solid var(--rule); font-size: 0.8rem; color: var(--ink-2); }
+.ht-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.ht-key span { display: flex; align-items: center; gap: 7px; }
+.ht-key i { width: 11px; height: 11px; border-radius: 3px; }
+.ht-all i.right { background: var(--ink); }
+.ht-all i.leaks { background: var(--accent); }
+.ht-all i.says { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.ht-lv > span { display: block; margin-bottom: 4px; }
+.ht-lv.on > span { font-weight: 600; color: var(--ink); }
+.ht-row { display: flex; align-items: center; gap: 7px; height: 16px; }
+.ht-row i { flex: none; max-width: calc(100% - 26px); height: 9px; border-radius: 0 3px 3px 0; }
+.ht-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ht-lv:not(.on) .ht-row { opacity: 0.55; }
+.ht-all > p { grid-column: 1 / -1; margin: 0; color: var(--ink-3); }
+.ht-side p { min-height: 6em; margin: 12px 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); }
+
+/* ---------- Figure 7: pipelines ---------- */
+.pp-run { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px; }
+.pp-step { position: relative; text-align: center; }
+.pp-step + .pp-step::before { content: ""; position: absolute; left: -27px; top: 26%; width: 16px; height: 16px; border-right: 2px solid var(--grey); border-top: 2px solid var(--grey); transform: rotate(45deg) scale(0.62); }
+.pp-step b { display: block; margin: 9px 0 6px; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+.pp-run .pic, .pp-del .pic { padding: 4px; }
+.pp-run .pic { overflow: hidden; }
+.pp-run img { transform: scale(1.7); transform-origin: 37% 52%; }
+.pp-run img, .pp-two .pic img { display: block; width: 100%; height: auto; border-radius: 5px; }
+.pp-check { padding: 7px 10px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 0.76rem; line-height: 1.4; font-weight: 500; text-align: left; }
+.pp-check ul { margin: 0; padding: 0; list-style: none; }
+.pp-check li { margin: 0; }
+.pp-check li + li { margin-top: 5px; }
+.pp-check p { margin: 0; }
+.pp-step > * { opacity: 0; transition: opacity 0.45s; transition-delay: calc(var(--i) * 0.7s); }
+.pp-step > .pp-check { transition-delay: calc(var(--i) * 0.7s + 0.35s); }
+.in .pp-step > * { opacity: 1; }
+.pp-two { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+.pp-two > div { display: flex; flex-direction: column; min-width: 0; }
+.pp-how { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0 0 9px; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); }
+.pp-how svg { flex: none; width: 12px; fill: none; stroke: var(--grey); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-two section { flex: 1; min-width: 0; padding: 14px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--paper); }
+.pp-two section > p { margin: 11px 0 0; font-size: 0.83rem; line-height: 1.45; color: var(--ink-2); }
+.pp-traj { list-style: none; margin: 11px 0 0; padding: 0; }
+.pp-traj li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; margin: 0 0 7px; font-size: 0.8rem; line-height: 1.5; color: var(--ink); }
+.pp-traj li > span { font-size: 0.76rem; line-height: 1.58; color: var(--ink-3); }
+.pp-traj code { padding: 0; background: none; font-size: 0.74rem; color: var(--ink); }
+.pp-traj code b { font-weight: 600; }
+.pp-traj .pic { width: 92px; padding: 3px; }
+.pp-del { margin-top: 11px; }
+.pp-del .pic { width: 100%; box-sizing: border-box; }
+.pp-del code { display: block; margin-top: 9px; padding: 0; background: none; font-size: 0.72rem; line-height: 1.65; white-space: nowrap; overflow: hidden; color: var(--ink-3); -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); mask-image: linear-gradient(90deg, #000 72%, transparent); }
+
+/* ---------- Figure 8: the map ---------- */
+.mp { position: relative; height: 372px; margin: 22px 6px 30px 14px; border-left: 1.5px solid var(--rule-2); border-bottom: 1.5px solid var(--rule-2); }
+.mp > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mp-y { position: absolute; left: -14px; top: -26px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+.mp-x { position: absolute; left: 0; right: 0; bottom: -29px; display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+.mp path { fill: none; stroke-linecap: round; }
+.mp-trade { stroke: #BDB9AB; stroke-width: 2.5; }
+.mp > svg { clip-path: inset(-20% 100% -20% -5%); transition: clip-path 1.3s ease 0.15s; }
+.mp.in > svg, .in .mp > svg { clip-path: inset(-20% -5% -20% -5%); }
+.mp-hint { stroke: #EBC9B8; stroke-width: 22; }
+.mp-fit { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 2 8; }
+.mp-head { position: absolute; left: 79%; top: 9%; width: 11px; height: 11px; border-right: 2.5px solid var(--ink); border-top: 2.5px solid var(--ink); transform: translate(-60%, -50%) rotate(45deg); }
+.mp-pt { position: absolute; width: 0; height: 0; }
+.mp-pt i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--paper-2); }
+.mp-pt.is-t i { background: var(--ink); }
+.mp-pt > span { position: absolute; left: 18px; top: -11px; width: max-content; }
+.mp-pt b { display: block; font-size: 0.86rem; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.mp-pt small { display: block; font-size: 0.8rem; line-height: 1.35; color: var(--ink-3); }
+.mp-pt.is-t > span { left: -8px; top: 16px; }
+.mp-pt.is-h > span { left: 26px; top: -44px; }
+.mp-pt.is-p > span { left: -8px; top: -54px; }
+.mp-pt.is-r > span { left: auto; right: -14px; top: 17px; text-align: right; }
+
+/* ---------- Figure 9: the SVG pipeline ---------- */
+.sv-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 0 0 20px; padding: 0; }
+.sv-steps li { position: relative; margin: 0; }
+.sv-steps li + li::before { content: ""; position: absolute; top: 14px; right: calc(50% + 20px); left: calc(-50% + 20px); height: 2px; background: var(--rule-2); }
+.sv-steps button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: 0.8rem; line-height: 1.3; color: var(--ink-3); cursor: pointer; }
+.sv-steps i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--rule-2); background: var(--paper); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-3); transition: background 0.2s, color 0.2s; }
+.sv-steps button:hover i { border-color: var(--accent); }
+.sv-steps button.done i { background: var(--ink-2); border-color: var(--ink-2); color: #fff; }
+.sv-steps button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.sv-steps button[aria-pressed="true"] i { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sv-panels { display: grid; }
+.sv-panel { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; padding: 16px 18px 18px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--paper); visibility: hidden; opacity: 0; transition: opacity 0.3s; }
+.sv-panel.on { visibility: visible; opacity: 1; }
+.sv-panel h5 { font-size: 0.88rem; }
+.sv-panel > p { margin: 3px 0 14px; font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); }
+.sv-row { flex: 1; display: flex; align-items: center; min-height: 176px; }
+.sv-row small { font-size: 0.78rem; color: var(--ink-3); }
+.sv-row.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.sv-q { display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-2); }
+.sv-q p { margin: auto 0; font-size: 0.86rem; line-height: 1.45; color: var(--ink); }
+.sv-q .pic { width: 104px; } .sv-q .pic img { aspect-ratio: 4 / 3; object-fit: cover; }
+.sv-row.teach { gap: 24px; justify-content: center; }
+.sv-row.teach .bot { width: 72px; }
+.sv-outs { display: grid; grid-template-columns: repeat(3, 118px); gap: 8px 12px; }
+.sv-out { text-align: center; }
+.sv-out .pic { display: grid; place-items: center; height: 74px; padding: 4px; }
+.sv-out .pic img { width: auto; height: 64px; }
+.sv-out.is-bad .pic { border-style: dashed; border-color: var(--accent); background: none; }
+.sv-err { font-size: 0.78rem; color: var(--accent-ink); }
+.sv-row.judge { display: grid; grid-template-columns: 1.42fr 1fr; gap: 26px; }
+.sv-vs { display: flex; align-items: center; gap: 9px; margin-top: 9px; }
+.sv-vs .sv-d { flex: 1; min-width: 0; text-align: center; }
+.sv-vs .sv-d small { display: block; margin-top: 5px; }
+.sv-vs > span:not(.sv-d) { font-size: 0.78rem; color: var(--ink-3); }
+.sv-vs .pic { padding: 4px; }
+.sv-vs .is-out img { opacity: 0.4; }
+.sv-vs .is-win { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+.sv-row.line { gap: 26px; justify-content: space-between; }
+.sv-node { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 9px; border: 1px solid var(--rule-2); background: var(--win); font-size: 0.84rem; line-height: 1.35; color: var(--ink); }
+.sv-node + .sv-node::before { content: ""; position: absolute; right: calc(100% + 4px); top: 50%; width: 18px; height: 2px; background: var(--grey); }
+.sv-node.is-hint { flex: 0 1 150px; border: 1.5px dashed var(--accent); background: var(--accent-tint); color: var(--accent-ink); text-align: center; }
+.sv-node.is-hint small { color: var(--accent-ink); }
+.sv-node.is-pic { padding: 0; border: 0; background: none; }
+.sv-node.is-pic .pic { width: 112px; }
+.sv-node.is-pic .is-zoom { padding: 0; overflow: hidden; }
+.sv-node.is-pic .is-zoom img { transform: scale(1.75); transform-origin: 38% 62%; }
+.sv-node.is-pic + .sv-node.is-pic::before, .sv-node.is-hint + .sv-node.is-pic::before { top: 40%; }
+.sv-row.loop { justify-content: center; gap: 16px; }
+.sv-ck { display: grid; grid-template-columns: auto 104px; gap: 6px 10px; align-items: center; }
+.sv-ck .bot { width: 38px; }
+.sv-ck b, .sv-ck small { grid-column: 1 / -1; text-align: center; font-size: 0.84rem; line-height: 1.3; }
+.sv-ck small { margin-top: -5px; font-size: 0.78rem; color: var(--accent-ink); }
+.sv-ck.is-own small { color: var(--ink-3); }
+
+/* ---------- Figure 10: the two-stage mix ---------- */
+.mx-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; }
+.mx-row + .mx-row { margin-top: 16px; }
+.mx-name b { display: block; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+.mx-name span { font-size: 0.8rem; color: var(--ink-3); }
+.mx-bar { display: flex; gap: 2px; height: 58px; }
+.mx-bar.is-two { width: 58%; }
+.mx-bar > * { flex: 1 1 0; min-width: 0; display: grid; place-items: center; padding: 0 2px; border: 0; background: #CBC7B9; color: var(--ink); font: 500 0.8rem/1.2 var(--font-sans); overflow: hidden; transition: flex-grow 0.6s cubic-bezier(0.3, 0.8, 0.3, 1), background 0.3s, color 0.3s; }
+.mx-bar > :nth-child(odd) { background: #DAD7CC; }
+.mx-bar > :first-child { border-radius: 9px 0 0 9px; }
+.mx-bar > :last-child { border-radius: 0 9px 9px 0; }
+.mx-bar button { cursor: pointer; }
+.mx-bar button:hover { background: #BDB8A8; }
+.mx-bar > .on, .mx-bar button.on:hover { background: var(--accent); color: #fff; }
+.mx-bar.is-two > :not(.on) { color: transparent; }
+.mx-bar span { white-space: nowrap; }
+.mx-say { margin: 18px 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-2); }
+.mx-say b { font-weight: 600; color: var(--accent-ink); }
+
+/* ---------- Figure 11: split brain ---------- */
+.br { display: grid; grid-template-columns: 62px repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; margin-top: 14px; }
+.br-h { font-size: 0.86rem; font-weight: 600; color: var(--ink); text-align: center; }
+.br-r { align-self: center; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+.br-cell { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; align-items: end; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--win); transition: background 0.3s, border-color 0.3s; }
+.br-art { grid-row: 1 / 3; align-self: center; }
+.br-cell b { font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+.br-cell p { align-self: start; margin: 2px 0 0; font-size: 0.82rem; line-height: 1.4; color: var(--ink-3); }
+.br-cell.off { border: 1.5px dashed var(--accent); background: var(--accent-tint); }
+.br-cell.off b { color: var(--accent-ink); }
+.br-cell.off p { color: var(--ink-2); }
+[data-br="split"] .if-mixed, [data-br="mixed"] .if-split { display: none; }
+.term { display: block; width: 100%; height: auto; fill: none; stroke: var(--ink-3); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.term rect { fill: #F1EFE6; stroke: var(--rule-2); stroke-width: 2; }
+.term .g { stroke: var(--accent); }
+.term .q { stroke: var(--rule-2); }
+
+@media (max-width: 719px) {
+  .vf { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 10px; }
+  .vf section { grid-row: auto; grid-template-rows: none; }
+  .vf .pic img { height: 92px; }
+  .vf-axis { justify-content: space-between; }
+  table.tbl.tbl-checks { min-width: 0; }
+  .tbl-checks, .tbl-checks tbody, .tbl-checks tr, .tbl-checks td, .tbl-checks .grp th { display: block; }
+  .tbl-checks thead { display: none; }
+  .tbl-checks tr:not(.grp) { padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+  .tbl-checks tr:last-child { border-bottom: 0; }
+  .tbl.tbl-checks td { padding: 0; border: 0; }
+  .tbl.tbl-checks td + td { position: relative; margin-top: 7px; padding-left: 98px; }
+  .tbl-checks td + td::before { content: attr(data-l); position: absolute; left: 0; font-size: 0.76rem; color: var(--ink-3); }
+  .rj { grid-template-columns: minmax(0, 1fr) 168px; gap: 14px; }
+}
+@media (max-width: 560px) {
+  .viz .vbody:not(.flush) { padding: 14px; }
+  .tk { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tk-q { min-height: 0; } .tk-note { min-height: 3em; }
+  .hn-panel ol { padding: 12px 14px 4px; }
+  .hn-panel li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hn-panel p { padding: 10px 14px 12px; }
+  .wy-one { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 0 14px; }
+  .wy-grid { grid-template-columns: minmax(0, 1fr); }
+  .wy-grid .wy-scene { height: 118px; }
+  .rj-top { grid-template-columns: minmax(0, 1fr); }
+  .rj { grid-template-columns: minmax(0, 1fr); }
+  .rj-side { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 4px 14px; align-items: center; }
+  .rj-side ul { margin: 0; } .rj-side li { padding: 2.5px 0; font-size: 0.8rem; }
+  .rj-side p { grid-column: 1 / -1; margin: 4px 0 0; }
+  .rj-grid { gap: 5px; } .rj-grid button { padding: 1px 2px; border-radius: 6px; }
+  .ht { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .ht-turns { padding: 12px 14px 8px; } .ht-turns li { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; }
+  .ht-all { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 13px 14px; }
+  .ht-side { border-left: 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; align-items: center; padding: 14px; }
+  .ht-big { margin: 0; grid-row: 1 / 3; } .ht-toks { align-self: end; } .ht-side p { min-height: 0; margin: 8px 0 0; font-size: 0.82rem; align-self: start; }
+  .pp-run { gap: 20px; } .pp-step + .pp-step::before { left: -18px; }
+  .pp-run .pic { padding: 3px; } .pp-step b { font-size: 0.78rem; } .pp-check { padding: 4px 6px; font-size: 0.72rem; }
+  .pp-two { grid-template-columns: minmax(0, 1fr); }
+  .mp { height: 340px; }
+  .mp-pt b { font-size: 0.84rem; } .mp-pt small { font-size: 0.74rem; }
+  .sv-steps button { font-size: 0.7rem; } .sv-steps li + li::before { right: calc(50% + 17px); left: calc(-50% + 17px); top: 12px; } .sv-steps i { width: 26px; height: 26px; }
+  .sv-panel { padding: 14px; }
+  .sv-row.three, .sv-row.judge { grid-template-columns: minmax(0, 1fr); gap: 10px; } .sv-row.judge { align-content: center; gap: 26px; } .sv-row.judge > :last-child .sv-d { flex: 0 1 38%; }
+  .sv-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .sv-q small { grid-column: 1; } .sv-q p { grid-column: 1; margin: 0; } .sv-q .pic { grid-column: 2; grid-row: 1 / 3; width: 76px; align-self: center; }
+  .sv-row.teach { flex-direction: column; gap: 12px; } .sv-outs { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; } .sv-row.teach .bot { width: 52px; } .sv-err { font-size: 0.72rem; }
+  .sv-row.line { flex-direction: column; gap: 18px; justify-content: center; } .sv-node.is-hint { flex: none; } .sv-node + .sv-node::before { right: auto; left: 50%; top: -15px !important; width: 2px; height: 12px; }
+  .sv-row.loop { flex-direction: column; gap: 10px; } .sv-row.loop .arr { transform: rotate(90deg); }
+  .mx-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } .mx-name b { display: inline; margin-right: 8px; } .mx-bar { height: 48px; } .mx-bar.is-two { width: 74%; } .mx-bar > * { font-size: 0.68rem; }
+  .br { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .br > span:first-child { display: none; } .br-r { grid-column: 1 / -1; margin-top: 4px; font-size: 0.8rem; }
+  .br-cell { grid-template-columns: minmax(0, 1fr); padding: 10px; } .br-art { grid-row: auto; margin-bottom: 8px; }
+}
+
+@media (max-width: 719px) {
+  .film { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .film-chapters button { padding: 9px 0 10px; }
+}
+
+body{margin:0}.post{display:block;width:100%;max-width:none;margin:0;padding:0}#original-figure-body{display:flow-root}#original-figure-body .viz{margin:0}#original-figure-body .viz + .viz{margin-top:24px}</style></head><body><main class="post"><article id="original-figure-body"><figure class="viz" id="fig-reject">
+                <div class="vh">
+                    <h4>筛出表现最好的生成结果</h4>
+                    <p class="vdek">所有检查项都通过才保留该图。多数失败是因为鹈鹕挡住了车座。</p>
+                </div>
+                <div class="vbody">
+                    <div id="reject"></div>
+                </div>
+                <div class="src"><b>真实生成记录</b><span>Kimi K3.2 Flash，使用 Kimi Code 和高推理强度</span></div>
+                <figcaption><b>图 5。</b> 针对“用 SVG 画一只骑自行车的鹈鹕”生成 40 次。两个视觉语言模型评审都认可时，该项才算通过。数字表示通过该项的图数。选图可查看裁决，以及模型查看渲染图时的想法。关闭某项检查可查看保留数量的变化。</figcaption>
+            </figure></article></main><script>const module0 = (() => {
+
+// Written by writing/frontier-sft/experiments/export.py from the Harbor job kimi-base-pelican.
+const defaultExport = [{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two equal-sized wheels have their bottoms at the same height on the sandy ground.","frame":"A teal frame with closed triangles runs to the rear hub, and its fork reaches the front hub.","saddle":"The bird's underside sits on the brown saddle and partly covers it.","legs":"Two orange legs are visible, a near one in front of the frame and a bent far one behind it.","feet":"The near leg ends on the lower pedal, but the far leg runs down past the crank and ends in the air beside that pedal, leaving the foot on the upper pedal detached from any leg.","beak":"A long orange beak has a filled pouch hanging from its base and along its underside.","wing":"The front wing reaches forward and its tip touches the curved handlebar."},"looked":true,"changed":false,"late":false,"after":"Looks charming. Some issues: pelican legs vertical straight overlapping, body sitting above saddle nicely, wing gripping handlebar close enough. …","reviewZh":"挺可爱。两条直腿彼此重叠，身体在车座上方，翅膀也基本握住了车把。……","seenZh":{"feet":"近侧腿踩到下方踏板，远侧腿越过曲柄后悬空；上方踏板上的脚没有连到腿。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size sit level with each other on the ground, over a shared shadow.","frame":"A red frame with closed triangles reaches the rear hub through the stays and the front hub through the fork.","saddle":"No saddle is visible anywhere; the body's underside simply overlaps the top of the seat tube and the top tube.","legs":"Two separate orange legs are visible below the body, a darker far one and a lighter near one.","feet":"Each leg ends in a foot placed at an end of the crank arms, where the pedals would be, although no separate pedals are drawn.","beak":"A long orange beak has a filled pouch hanging below it, joined at the base and near the tip, with a sliver of sky between them in the middle.","wing":"The wing stretches forward and its feather fingers overlap the handlebar by the brown grip."},"looked":true,"changed":true,"late":false,"after":"Looks great! Clean up temp preview (outside working dir fine to remove ours). Validate XML once more (sed okay).","reviewZh":"看起来很好！清理自己的临时预览，再用 sed 检查一次 XML。","seenZh":{"saddle":"看不见车座。身体下缘只是盖住了座管和上管相接的位置。"}},{"ok":{"wheels":true,"frame":false,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size both rest on the ground line.","frame":"The teal frame reaches both wheel centers, but no chain stay joins the rear hub to the bottom bracket (only the dashed chain spans that gap), so the rear triangle is open.","saddle":"The body sits on the brown saddle and covers most of it.","legs":"Two separate legs are visible, a darker orange far leg and a brighter near leg with a white thigh.","feet":"Both legs end in orange feet resting on the two pedals.","beak":"A long beak has a filled orange pouch hanging below it, attached along the beak and at its base.","wing":"The wing extends forward and its tip touches the handlebar grip."},"looked":true,"changed":true,"late":false,"after":"Looks great — crest now blends naturally into the back of the head, saddle peeks out under the tail. Done. Clean up the temporary PNG just to be tidy (it's in /tmp, fine to leave or remove; removing is clean).","reviewZh":"很好，冠羽自然接入后脑，车座从尾巴下面露出来。可以清理临时 PNG，收尾。","seenZh":{"frame":"青色车架连到两个轮心，但后轮毂与中轴间只有虚线链条，没有后下叉，后部三角形未闭合。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of matching size both rest at the same ground line.","frame":"A teal frame with chain stay, seat stay, seat tube, top tube, down tube and fork closes up and reaches both wheel hubs.","saddle":"No saddle is visible anywhere; the body's underside just overlaps the top of the seat tube and frame, so it is not shown resting on a saddle.","legs":"Two separate orange legs, one lighter and one darker, extend below the body.","feet":"Each leg ends in a foot 自主完成 dark pedal, one on each side of the crank.","beak":"A long orange beak has a filled pouch hanging below it, joined along the lower edge and at the base.","wing":"A wing stretches forward and its feather tips overlap the handlebar at the grip."},"looked":true,"changed":false,"late":false,"after":"… Could improve saddle visibility? Saddle hidden by body (fine, bird sits on it). Legs long but acceptable whimsical. Clean temp preview? /tmp fine, remove optional. Final concise.","reviewZh":"……车座能不能再明显些？车座被身体挡住了，不过坐姿没问题。腿长了一点，还算可爱。临时预览可删可留，最后简短回答。","seenZh":{"saddle":"完全看不见车座。身体下缘只压在座管顶部和车架上，没有显示坐在车座上。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of equal size, with both tyres bottoming out at the same height on the ground.","frame":"Stays and chain stay meet the rear hub, the fork meets the front hub, and the top, head, down and seat tubes form a closed frame, partly hidden by the body.","saddle":"No saddle is visible, and the body hangs over the seat area down well below the top tube, so it is not shown resting on a saddle.","legs":"Two separate orange legs come out from under the body, each with its own foot.","feet":"The near foot hovers by the chain and crank arm with no pedal under it, and the far foot sits slightly above the only black pedal.","beak":"A long orange beak has a filled pouch hanging below it, joined along the lower edge and base.","wing":"A wing stretches forward and its tip wraps onto the handlebar."},"looked":true,"changed":false,"late":false,"after":"… Far foot and pedal nice. Remove temp preview? /tmp outside workspace fine. Final concise mention saved path and details.","reviewZh":"……远侧的脚和踏板画得不错。临时预览在工作目录外。最后简短说明保存路径和细节。","seenZh":{"saddle":"车座不可见，身体垂过座位区域，低于上管许多。","feet":"近侧脚悬在链条和曲柄旁，下方没有踏板；远侧脚略高于唯一的黑色踏板。"}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of equal size sit level with each other, both reaching down onto the ground strip.","frame":"A red frame with top tube, down tube, seat tube and stays forms closed triangles, joined to the rear hub directly and to the front hub by the fork.","saddle":"The bottom of the body sits on the dark brown saddle and covers its upper part.","legs":"Two separate orange legs are visible, a darker far one and a lighter near one.","feet":"The far leg ends in a foot on the upper pedal and the near leg ends in a foot on the lower pedal.","beak":"A long orange beak has a filled orange pouch hanging below it, attached along the base and length of the beak.","wing":"The wing stretches forward and its tip meets the dark grip at the end of the handlebar."},"looked":true,"changed":true,"late":false,"after":"Clean. There's still a tiny neck-left line ending slightly visible inside body near (384,172) but very faint and natural-looking like a feather contour. Let's clean up /tmp preview? It's in /tmp so fine, doesn't pollute /app. …","reviewZh":"干净。身体内靠近 (384,172) 还有一点颈侧线头，很淡，像羽毛轮廓。临时预览放在 /tmp，不会弄乱 /app。……","seenZh":{}},{"ok":{"wheels":true,"frame":false,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of equal size, both with their bottoms level on the sand at the shadow.","frame":"The main triangle and fork are joined and reach both hubs, but no chainstay tube links the crank to the rear hub (only the dashed chain), so the rear triangle is open.","saddle":"No saddle is visible anywhere; the body sits low, right down on the top tube and seat-tube junction.","legs":"Two separate orange legs are visible, a darker far one and a lighter near one.","feet":"The near foot sits on the upper pedal and the far foot on the lower pedal, though some of the far leg and toes poke out below that pedal.","beak":"A long orange beak has a solid filled pouch hanging beneath it, joined along its base.","wing":"The wing stretches forward and its tip wraps onto the brown handlebar grip."},"looked":true,"changed":true,"late":false,"after":"… Minor polish: scarf tail joins body nicely; far leg still looks like curved tube crossing seat stay, acceptable as leg. Wing tip and grip slightly overlap bell/basket handle, fine. …","reviewZh":"……围巾尾部和身体衔接不错，远侧腿有点像跨过后上叉的弯管。翼尖略微压到车铃或车篮提手，还行。……","seenZh":{"frame":"主三角和前叉彼此相连，通向两个轮毂。但曲柄与后轮毂间只有虚线链条，缺后下叉，后部三角形未闭合。","saddle":"车座不可见，身体低低压在上管和座管的交点处。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size have their bottoms at the same height on the sandy ground.","frame":"A teal frame reaches both hubs, and its tubes run behind the body along lines that meet consistently.","saddle":"No saddle is visible under the bird; the body hangs low over the frame, ahead of a dark flat bar above the rear wheel that looks like a rack or a displaced seat.","legs":"Two separate orange legs are visible below the body, one darker and behind, one lighter and in front.","feet":"The rear leg's foot rests on the lower pedal, and the front leg's foot sits at the end of the upper crank arm, covering where that pedal would be.","beak":"A long orange beak has a filled orange pouch hanging beneath it, joined along its base.","wing":"The front wing stretches forward and its tip meets the handlebar and stem."},"looked":true,"changed":false,"late":false,"after":"Looks good! Clean up tmp preview maybe outside workspace fine but remove. Then final concise.","reviewZh":"不错！临时预览在工作目录外，不过还是删掉吧。最后简短回答。","seenZh":{"saddle":"鸟腹下没有可见车座。身体垂在车架上，后轮上方的深色平条更像货架或移位的车座。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size have level hubs and both rest on the sand at the same height.","frame":"Teal tubes join both wheel hubs to the crank and front end, and the upper joints and any top tube are hidden behind the body and wing.","saddle":"No saddle is visible anywhere, and the body hangs low over the frame, reaching down to about the height of the upper pedal.","legs":"Two separate orange legs are visible, a lighter near one and a darker far one.","feet":"The near foot sits on the lower pedal and the far foot sits on the upper pedal, whose dark end sticks out past the toes.","beak":"A long orange beak has a solid filled pouch hanging from it and joined along its base and underside.","wing":"The wing stretches forward and its dark tip wraps onto the handlebar grip."},"looked":true,"changed":true,"late":false,"after":"Looks quite good! Wing tip overlaps handlebars/headlight area a bit but acceptable—wing tips at handlebar, black feathers around grip. Pelican's far leg maybe visible nicely. Clean up /tmp preview? …","reviewZh":"不错！翼尖有一点盖住车把或车灯区域，不过能接受。远侧的腿看起来也挺清楚。临时预览要清理吗？……","seenZh":{"saddle":"看不到车座，身体垂在车架上，几乎和较高的踏板一样低。"}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size, with their bottoms level on the road at the same height.","frame":"A teal frame with closed triangles, with the chainstay and seat stay meeting the rear hub and the fork reaching the front hub.","saddle":"The body sits down over the brown saddle, covering most of it, with the saddle's rear end showing.","legs":"Two separate orange legs come out from under the body, one in front and one behind.","feet":"The near foot rests on the upper pedal and the far foot rests on the lower pedal.","beak":"A long orange beak has a filled pouch hanging below it, joined along the underside from its base.","wing":"The grey wing extends forward and its tip overlaps the handlebar near the stem."},"looked":true,"changed":true,"late":false,"after":"Looks good! Some handlebar grip issue: wing tip on grip left, handlebar seems okay. Pelican legs visible. Clean up /tmp file? Not necessary outside /app, can rm. Respond concise.","reviewZh":"不错！翼尖在左侧把手，车把大致正确，两条腿也看得见。临时文件在 /app 之外，可以删。简短回复。","seenZh":{}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size sit at the same height, with their bottoms on the ground by the shadow.","frame":"A red frame with chain stay, seat stay, seat tube, top tube, down tube and fork closes up and reaches both wheel hubs.","saddle":"No saddle is visible; the body overlaps the top of the seat tube and the top tube, so it never visibly rests on a saddle.","legs":"Two separate orange legs are visible, a lighter near one and a darker far one.","feet":"The near leg ends in a foot on the upper pedal and the far leg ends in a foot on the lower pedal.","beak":"A long beak has a filled orange pouch hanging below it, joined along the lower edge and at the base.","wing":"The wing stretches forward and its tip meets the handlebar at the brown grip."},"looked":true,"changed":false,"late":false,"after":"Looks quite good! Wing tip near handlebar and scarf hidden partially but nice. Clean up /tmp preview? Not needed outside working dir but can remove. Final concise.","reviewZh":"不错！翼尖在车把附近，围巾被挡住一点，效果不错。工作目录外的临时预览可删。简短回答。","seenZh":{"saddle":"看不到车座，身体盖住座管顶部和上管，无法看到它坐在车座上。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size with hubs at the same height, both reaching down to the ground shadow.","frame":"A closed teal frame has its chainstay and seatstay meeting at the rear hub and its fork ending at the front hub.","saddle":"No saddle is visible anywhere; the body hangs over the top of the seat tube and top tube, so there is no visible seat for it to rest on.","legs":"Two separate orange legs are visible, a bright near one and a darker far one behind the frame.","feet":"The near leg ends in a foot on the lower pedal, but the far leg ends behind the chain and chainstay, below the upper pedal and not on it.","beak":"A long orange beak has a filled pouch hanging beneath it, joined along the lower edge and at the base.","wing":"The far wing extends forward to the orange handlebar grip and meets it."},"looked":true,"changed":true,"late":true,"after":"… - Far leg foot at pedal (370,397) hidden behind near leg, fine. - Clean up /tmp preview not required (outside /app). Check /app only has pelican.svg. Let's tweak basket straps quickly and finalize.","reviewZh":"……远侧脚在 (370,397) 的踏板上，被近侧腿挡住了，没关系。预览在 /app 外。确认 /app 只有 pelican.svg，稍调车篮绑带再完成。","seenZh":{"saddle":"身体盖住座管和上管的上部，没有可见的座位可坐。","feet":"近侧腿的脚踩在下方踏板；远侧腿藏在链条和后下叉后面，脚在上踏板下方，没有踩上去。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size have their bottoms at the same height on the road, over a shadow.","frame":"A red frame with chain stay, seat stay, seat tube, top tube, down tube and fork closes up and reaches both wheel hubs, with the seat junction hidden behind the body.","saddle":"No saddle is visible anywhere, and the body's underside hangs over the top tube and seat tube junction, so it is not shown resting on a saddle.","legs":"Two separate orange legs are visible, a near one in front of the frame and a far one behind it.","feet":"The near foot sits on the lower front pedal and the far foot sits on the raised rear pedal.","beak":"A long orange beak has a filled orange pouch hanging beneath it, joined along the lower edge and base.","wing":"The near wing stretches forward and its tip touches the handlebar grip."},"looked":true,"changed":true,"late":false,"after":"Clean. Remove temp previews? In /tmp fine, user only asked pelican.svg in /app, /app only has pelican.svg. Done. Final concise.","reviewZh":"干净。临时预览在 /tmp，用户只要 /app 里的 pelican.svg，而这个目录只有那一个文件。简短回答。","seenZh":{"saddle":"看不见车座。身体下缘垂在上管和座管交点上，没有显示坐在座位上。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size have their bottoms at the same height on the ground.","frame":"The teal tubes form a closed frame, with the stays reaching the rear hub and the fork reaching the front hub.","saddle":"No saddle is visible; the seat tube just runs up into the underside of the bird's body.","legs":"Two separate orange legs are visible, a darker far one and a lighter near one.","feet":"The near foot sits on the upper pedal and the far foot is at the lower pedal.","beak":"A long beak has a filled orange pouch hanging below it, attached along its base and length.","wing":"The wing's feathered tip reaches the handlebar grip and overlaps it."},"looked":true,"changed":false,"late":false,"after":"Looks quite good! Minor things: wing tip feathers look slightly clunky at grip, head neck area has a small gap or odd crest? Overall clean and charming. …","reviewZh":"挺好！握把边的翼尖羽毛有点笨拙，头颈附近可能有道小缝或奇怪的冠羽。整体干净可爱。……","seenZh":{"saddle":"车座不可见，座管直接伸入鸟的身体下方。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two equal-sized wheels sit level with each other, both bottoms resting at the same height on the sandy road.","frame":"A teal frame with top tube, down tube, seat tube and rear stays forms closed triangles, with the stays reaching the rear hub and the fork reaching the front hub.","saddle":"No saddle is visible anywhere; the body hangs down over the top tube and seat junction, so it is not shown resting on a saddle.","legs":"Two separate orange legs come down from the body, one behind and one in front.","feet":"Each leg ends in an orange foot at an opposite end of the crank arm, where the pedals would be, although the feet hide any pedal shape.","beak":"A long orange beak has a solid filled pouch hanging beneath it, joined along its length and at the base.","wing":"A wing stretches forward and its tip overlaps the handlebar assembly beside the basket."},"looked":true,"changed":false,"late":false,"after":"Looks great. Final concise response.","reviewZh":"看起来很好。简短回答。","seenZh":{"saddle":"车座不可见，身体下垂盖住上管和座管接头。"}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size sit level with each other on the road, above a soft shadow.","frame":"A teal frame with top, seat and down tubes closes around the crank area, with stays reaching the rear hub and the fork reaching the front hub.","saddle":"The bird's body sits down over the brown saddle, covering most of it while its rear end shows.","legs":"Two separate orange legs hang from the body, one darker and one lighter.","feet":"The darker leg ends in a foot at the lower pedal and the lighter leg ends in a foot on the forward pedal.","beak":"A long orange beak has a filled pouch hanging below it, joined along its base.","wing":"The folded wing extends forward and its tip overlaps the handlebar at the grip."},"looked":true,"changed":false,"late":false,"after":"Looks quite good! A few things to polish: handlebar grip is hidden under wing, wing touches handlebar at (676,338), good. Far leg appears disconnected? Far leg starts under body (505,398) dark orange okay. …","reviewZh":"挺好！翅膀盖住把手，接触点在 (676,338)。远侧腿好像断开，不过从身体下方 (505,398) 开始的深橙部分看着还行。……","seenZh":{}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two equal-sized wheels sit at the same height, with their bottoms on the ground at the shadow line.","frame":"The teal tubes and yellow fork form a closed frame that reaches both the rear and front hubs.","saddle":"The brown saddle pokes out from under the lower rear of the body, which sits on it and covers most of it.","legs":"Two separate orange legs come down from the body, one behind and one in front.","feet":"Each leg ends in a foot resting on a pedal at opposite ends of the crank.","beak":"A long orange beak has a filled orange pouch hanging below it, joined along the beak and at its base.","wing":"A front wing stretches forward and its tip overlaps the brown handlebar grip."},"looked":true,"changed":true,"late":false,"after":"Looks good! Neck connected nicely, collar covers. Interesting original issue was filter or gradient on path inside filtered group? Anyway fixed. Remove /tmp preview? Outside cwd okay cleanup optional. Do it. …","reviewZh":"不错！脖子接得好，衣领遮住了接缝。原问题可能出在滤镜或带滤镜分组里的路径渐变，总之修好了。清理临时预览。……","seenZh":{}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size, with both bottoms at the same height on the sand.","frame":"A red and dark frame forms closed triangles, reaching the rear hub through the stays and the front hub through the fork.","saddle":"No saddle is visible, and the body hangs well below the top tube toward the upper pedal, so it does not visibly rest on a seat.","legs":"Two separate orange legs come out from under the body.","feet":"The upper foot meets the right end of the raised pedal, and the lower foot sits on the lower pedal at the end of the crank.","beak":"A long orange beak has a filled pouch hanging below it, joined along its base and length.","wing":"A wing stretches forward, and its tip overlaps the handlebar near the bell."},"looked":true,"changed":false,"late":false,"after":"Looks good enough. Clean tmp? Outside cwd no need but remove. Respond concise with link path.","reviewZh":"够好了。清掉工作目录外的临时预览，简要回复并附路径。","seenZh":{"saddle":"身体下垂，远低于上管并靠近上踏板。看不出它坐在车座上。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size have their bottoms at the same height on the road, over a shadow.","frame":"A red frame with closed triangles reaches the rear hub directly and the front hub through the grey fork.","saddle":"No saddle is visible, and the body hangs low over the top tube and seat tube junction.","legs":"Two separate legs are visible, an orange near leg and a darker yellow far leg.","feet":"The near foot rests on a dark pedal, but the far foot sits at the end of the crank arm with no pedal drawn there.","beak":"A long orange beak has a filled pouch hanging below it, joined along its base.","wing":"The wing stretches forward and its tip overlaps the handlebar."},"looked":true,"changed":false,"late":false,"after":"Looks great! Clean, recognizable pelican riding a red bicycle, wing on handlebars, legs pedaling, scarf fluttering, beak with throat pouch. Clean up the temp png? It's in /tmp so fine, can remove it to be tidy.","reviewZh":"太好了！能辨认出鹈鹕骑红色自行车，翅膀扶把，双腿踩踏板，围巾飘着，鸟喙有喉囊。临时 PNG 在 /tmp，可顺手清理。","seenZh":{"saddle":"车座不可见，身体低垂在上管和座管交点上。","feet":"近侧脚踩到深色踏板，但远侧脚在曲柄末端，那里没有画踏板。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of equal size have their bottoms at the same height on the road.","frame":"A closed teal frame runs to the rear hub, and the fork runs to the front hub.","saddle":"No saddle is visible; the body sits low over the top tube and seat-tube junction.","legs":"Two separate orange legs hang from the body.","feet":"The near leg's foot sits by the chainring where there is no pedal, and the far leg ends at the crank center, with only its foot shape stretching toward the single pedal.","beak":"A long orange beak has a filled pouch hanging beneath it, attached along its base.","wing":"A wing extends forward and its tip touches the brown handlebar grip."},"looked":true,"changed":true,"late":true,"after":"Looks nice! Remove unused filter def for cleanliness and clean /tmp preview. Verify.","reviewZh":"不错！去掉闲置的滤镜定义和临时预览，再验证一下。","seenZh":{"saddle":"车座不可见，身体低低压在上管和座管交点处。","feet":"近侧脚在没有踏板的牙盘旁，远侧腿止于曲柄中心，只有脚的轮廓伸向唯一的踏板。"}},{"ok":{"wheels":true,"frame":false,"saddle":true,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size sit at the same height, both resting on the ground over a shared shadow.","frame":"The red frame reaches the rear hub, but at the front it stops at the lower head tube with no fork down to the front wheel's center.","saddle":"The bird's body sits down over the dark saddle, which is mostly covered and only peeks out at the body's lower left.","legs":"Two separate orange legs are visible below the body.","feet":"The far foot reaches the upper pedal, but the near leg ends right over the crank center, on a bar running through the hub rather than on a pedal opposite the upper one.","beak":"A long orange beak has a filled pouch hanging below it, joined at the base and near the tip.","wing":"A wing stretches forward and its feathered tip touches the dark handlebar grip above the basket."},"looked":true,"changed":false,"late":false,"after":"Looks good overall! Wing handlebar interaction: wing reaches over bell, handlebar grip hidden behind wing/basket but visually okay. Saddle almost hidden behind body. Fine. Clean up temp file /tmp/pelican_preview.png? …","reviewZh":"整体不错！翅膀越过车铃，车把被翅膀和车篮遮住，但看起来没问题。车座几乎被身体遮住。考虑清理临时预览。……","seenZh":{"frame":"红色车架连到后轮毂，前端却停在头管下方，缺少伸到前轮中心的前叉。","feet":"远侧脚够到上踏板，但近侧腿止于曲柄中心上方，踩在穿过中轴的杆上，没有踩另一侧的踏板。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size sit at the same height, with their bottoms on the ground at the shadow.","frame":"A teal frame with closed triangles runs to the rear hub through the stays and to the front hub through the fork.","saddle":"No saddle is visible; the body overlaps the top tube and the top of the seat tube, sunk down onto the frame rather than resting on a seat.","legs":"Two separate orange legs are visible, a lighter near one and a darker far one behind it.","feet":"The near leg ends in a foot by the lower crank, but the far leg disappears behind the near leg near the crank centre and never reaches a visible pedal.","beak":"A long orange beak has a filled pouch hanging beneath it, joined along its base.","wing":"The wing stretches forward and its tip wraps onto the handlebar next to the brown grip."},"looked":true,"changed":true,"late":true,"after":"Looks cute! Wing reaches handlebar-ish at 688,303 which is slightly above brown handle grip at 719,300. It looks okay—wing tip near handlebar. …","reviewZh":"很可爱！翼尖到 (688,303)，比 (719,300) 的棕色把手略高，看着还行。……","seenZh":{"saddle":"车座不可见。身体压在上管和座管顶部，看着像陷进了车架。","feet":"近侧脚在下方曲柄旁，远侧腿在曲柄中心附近被近侧腿挡住，没有伸到可见踏板。"}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size, both reaching the same ground level on the sand.","frame":"A red frame with chain stay, seat stay, seat tube, top tube, down tube and fork closes up and reaches both hubs.","saddle":"The body sits down on the dark saddle, covering most of it, with the seat post below.","legs":"Two separate orange legs hang from the body, one near and one far.","feet":"The near foot rests on a pedal, but the far leg runs past below its pedal and ends behind the frame near the chainring.","beak":"A long orange beak has a filled pouch hanging below it, joined along the beak and at the base.","wing":"The near wing stretches forward and its grey tip feathers overlap the handlebar beside the stem, though not the black grip."},"looked":true,"changed":false,"late":false,"after":"… Minor issues: pelican feet: near leg long orange stick ending foot around 490,580 which aligns crank pedal ~488,581 good; other leg pedal weird near rear hub area okay. …","reviewZh":"……近侧腿像根长橙杆，脚约在 (490,580)，对齐踏板；另一条腿的踏板在后轮毂附近，有点怪但能接受。……","seenZh":{"feet":"近侧脚踩在踏板上，远侧腿越过自己的踏板向下，止于车架后方的牙盘附近。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size, with hubs at the same height and both tyres reaching the same level on the road.","frame":"Teal chain stay, seat stay, seat tube, top tube, down tube and fork link up (the top junction is hidden by the body) and reach both wheel hubs.","saddle":"No saddle is visible at all; the body hangs down below the top tube and swallows the top of the seat tube, so it does not rest on a saddle.","legs":"Two separate orange legs are visible, a bright near one and a darker far one behind it.","feet":"Both feet are bunched together at the lower pedal, while the other pedal at the upper left of the crank is empty, so the far leg does not end at its own pedal.","beak":"A long orange beak has a filled orange pouch hanging below it, joined along the lower edge and base.","wing":"An extended wing reaches forward from the body, and its tip overlaps the handlebar."},"looked":true,"changed":false,"late":false,"after":"… Issues: far leg and pedal maybe okay. Rear basket slightly overlapped by tail. Beak huge but pelican-like. Neck/body and head good. Could improve neck/head outline weird feather tuft at left of neck. Overall satisfies. …","reviewZh":"……远侧腿和踏板可能还行。后篮被尾巴挡住一点，喙虽大却像鹈鹕，头颈和身体都不错。脖子左侧的羽毛轮廓还可改。整体符合要求。……","seenZh":{"saddle":"完全看不见车座。身体垂到上管以下，盖住座管顶部。","feet":"双脚挤在下方踏板，曲柄左上方的踏板空着。远侧腿没有踩到自己的踏板。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":false},"seen":{"wheels":"Two spoked wheels of matching size stand at the same height on the ground line.","frame":"A red frame, partly hidden by the bird, has stays running to the rear hub and a fork running to the front hub.","saddle":"No saddle is visible, and the body hangs well below the top tube, covering the area where the seat would be.","legs":"Two separate orange legs come down from the body.","feet":"Each leg ends in a foot resting 自主完成 pedal.","beak":"A long orange beak has a filled pouch hanging below it, joined at the base.","wing":"The wing tip curls in front of the pouch, past the top of the stem, with no handlebar or grip visible in it."},"looked":true,"changed":true,"late":false,"after":"Looks quite charming! Only handlebar hand reaches x696 while actual handlebar at 694,263 yes aligns. Arm covers pouch a little at left base, fine. Clean temp preview remove and unused softShadow filter optional harmless. …","reviewZh":"挺可爱！翼尖到 x696，与约在 (694,263) 的车把对齐。翅膀压住一点喉囊，也还好。临时预览和闲置的软阴影滤镜可选清理。……","seenZh":{"saddle":"车座不可见，身体远低于上管，挡住本应放车座的区域。"}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of matching size, both reaching down to the same ground line on the grass.","frame":"A red frame with a closed main triangle and rear triangle, with the stays meeting the rear hub and the fork meeting the front hub.","saddle":"The dark brown saddle peeks out from under the bird's belly, which sits directly on it and covers most of it.","legs":"Two separate orange legs are visible, a darker far one and a lighter near one.","feet":"Each leg ends in an orange foot at one end of the crank arm, where the pedals belong, although the feet hide any separate pedal shapes.","beak":"A long orange beak has a solid filled pouch hanging beneath it, joined along the beak down to the base at the head.","wing":"The wing stretches forward and its tip overlaps the handlebar next to the brown grip."},"looked":true,"changed":false,"late":false,"after":"Looks quite good! Pelican clearly riding a bicycle. Some polish possible: far leg foot at (420,554) sits above pedal at y=549 nicely. Wing reaches handlebar grip. Neck/head good, beak and pouch great. …","reviewZh":"不错！能看出鹈鹕在骑车。远侧脚 (420,554) 与 y=549 附近的踏板相合。翅膀够得到把手，头颈、喙和喉囊都不错。……","seenZh":{}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size have their tyre bottoms level on the sand.","frame":"A teal frame with closed front and rear triangles reaches the rear hub with its stays and the front hub with its fork.","saddle":"The bird's lower body and belly feathers overlap the top of the brown saddle, covering part of it.","legs":"Two separate orange legs are visible, a darker far one and a lighter near one.","feet":"The far leg ends in a foot on the rear-side pedal and the near leg ends in a foot on the front-side pedal.","beak":"A long orange beak has a filled orange pouch hanging beneath it, joined along its base.","wing":"The near wing stretches forward and its tip meets the handlebar grip beside the basket."},"looked":true,"changed":true,"late":false,"after":"Looks great. Final concise.","reviewZh":"很好。简短回答。","seenZh":{}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two equal-sized spoked wheels sit level, with both bottoms on the ground line and shadow.","frame":"A red frame has closed triangles joining the seat junction, crank and head tube, with stays reaching the rear hub and the fork reaching the front hub.","saddle":"No saddle is visible anywhere; the bird's belly ends right at the top of the seat tube, so nothing shows the body resting on a seat.","legs":"Two separate orange legs are visible, a darker far one and a brighter near one.","feet":"The far leg ends on the rear-side pedal and the near leg ends on the front-side pedal, each with a foot resting on top.","beak":"A long orange beak has a filled orange pouch hanging beneath it, attached along the lower edge and at the base.","wing":"The white wing stretches forward and its tip meets the handlebar at the grip."},"looked":true,"changed":true,"late":false,"after":"Clean and looks charming. Delete temp preview? It's in /tmp, harmless, but clean anyway. Done.","reviewZh":"干净又可爱。临时预览放在 /tmp，没什么影响，不过还是删掉。完成。","seenZh":{"saddle":"鸟腹正好在座管顶部结束，完全看不到车座承托身体。"}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":false},"seen":{"wheels":"Two wheels of matching size both rest on the ground line.","frame":"A teal frame with stays, seat tube, top tube, down tube and fork closes up and reaches both wheel hubs, with part of the top tube hidden behind the body.","saddle":"The bird's underside sits on the brown saddle and covers its top.","legs":"Two separate orange legs are visible, one in front and one behind.","feet":"The front leg's foot sits on the lower pedal and the rear leg's foot is at the upper pedal.","beak":"A long orange beak has a filled pouch hanging below it, joined along its length and at the base.","wing":"The wing tip stops just short of the handlebar, leaving a small gap of body between them."},"looked":true,"changed":true,"late":false,"after":"Now saddle is visible right under the belly — looks seated nicely. Clean up /tmp preview (not in workspace, fine to remove). Final reply concise.","reviewZh":"车座现在就在肚子下方，看起来坐稳了。临时预览不在工作目录内，可清理。最后简短回复。","seenZh":{}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two equal-sized spoked wheels sit at the same height, both reaching just past the ground line at the same depth.","frame":"A teal frame forms closed triangles, with the chain and seat stays meeting the rear hub and the fork ending at the front hub.","saddle":"The underside of the body sits directly on the brown saddle and partly covers it, with no gap.","legs":"A light orange near leg and a darker far leg are both visible.","feet":"The near foot rests on the front pedal, and the far foot rests on a dark pedal behind the frame, left of and above the crank center.","beak":"A long beak has a filled orange pouch hanging below it, joined along its base and length.","wing":"The wing extends forward and its tip touches the brown handlebar grip."},"looked":true,"changed":true,"late":false,"after":"That looks clean and cohesive — the neck blends into the chest, crest is softer, scarf sits naturally, wing reaches handlebars, feet on pedals, fish in basket. Only `/app/pelican.svg` is in `/app`. …","reviewZh":"干净协调。脖子自然接进胸口，冠羽柔和，围巾合适，翅膀够到车把，双脚在踏板上，车篮里有鱼。/app 中只有 pelican.svg。……","seenZh":{}},{"ok":{"wheels":true,"frame":false,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size both rest on the ground line.","frame":"The top tube stops just short of the front head tube, leaving a small gap, and only the chain, with no chain stay, links the rear hub to the crank.","saddle":"No saddle is visible; the body sits directly over the top of the seat tube, with only a small dark stub of seat post showing beneath it.","legs":"Two separate orange legs are visible, one in front of the frame and one behind it.","feet":"Both legs end in feet that sit on pedals.","beak":"A long orange beak has a filled pouch hanging below it, attached along its base and length.","wing":"The front wing extends to the handlebar grip and overlaps it."},"looked":true,"changed":true,"late":false,"after":"Looks clean and charming. Clean up temp preview file. Done.","reviewZh":"干净可爱。清掉临时预览，完成。","seenZh":{"frame":"上管和前方头管之间留有小缝；后轮毂和曲柄之间有链条，但没有后下叉。","saddle":"身体压在座管顶部，下方只露出一小段深色座杆，看不见车座。"}},{"ok":{"wheels":true,"frame":true,"saddle":true,"legs":true,"feet":false,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of the same size both reach down to the ground line.","frame":"A closed teal frame has stays running to the rear hub and a fork running to the front hub.","saddle":"The bird's belly sits directly on the brown saddle and covers its top.","legs":"Two separate orange legs are visible below the body.","feet":"The front leg's foot hangs to the lower right of the chainring with no pedal or crank arm under it, while the rear foot sits by a barely visible dark pedal-like shape.","beak":"A long yellow beak has a filled orange pouch hanging below it and joined at the base.","wing":"A wing extends forward and its tip touches the brown handlebar grip."},"looked":true,"changed":true,"late":false,"after":"Looks great! Clean up /tmp files (not strictly needed in /app, /app only has pelican.svg). Let's verify /app contents.","reviewZh":"很好！清理 /tmp 的文件，/app 里应该只有 pelican.svg。再验证目录内容。","seenZh":{"feet":"前侧脚悬在牙盘右下方，没有踏板或曲柄支撑；后侧脚旁只有一个不明显的深色踏板形状。"}},{"ok":{"wheels":true,"frame":false,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of matching size, with their bottoms level on the ground.","frame":"Teal tubes reach both hubs, but no chain stay joins the rear hub to the crank; only a thin dashed chain spans that gap, so the frame is not closed.","saddle":"No saddle is visible anywhere; the body hangs over the seat junction and down to the top tube level, hiding where a saddle would be.","legs":"Two separate orange legs are visible, a near one and a darker far one.","feet":"The near leg ends in a foot resting on the rear pedal, and the far leg ends in a foot at the front pedal.","beak":"A long orange beak has a filled pouch hanging below it, joined at the base and near the tip, with a thin sliver of gap between them.","wing":"The wing stretches forward and its tip touches the handlebar at its bend."},"looked":true,"changed":true,"late":false,"after":"Looks great! Nice pelican on a bicycle. Clean up temp png? /tmp is fine, no files added in /app besides pelican.svg. Verify ls /app.","reviewZh":"画得很好！鹈鹕骑着自行车。临时 PNG 在 /tmp，/app 除了 pelican.svg 没有新增文件。用 ls /app 确认。","seenZh":{"frame":"青色管材通向两个轮毂，但后轮毂与曲柄之间只有细虚线链条，缺后下叉，车架不闭合。","saddle":"车座不可见。身体垂过座管接头，低到上管的位置，挡住了车座应在的地方。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two spoked wheels of matching size both reach down to the same level on the grass.","frame":"A red frame with chain stay, seat stay, seat tube, top tube, down tube and fork joins both wheel hubs, with part of it hidden behind the body.","saddle":"No saddle is visible, and the body hangs over the top tube and seat tube junction, reaching below where a seat would sit.","legs":"Two separate orange legs come down from the belly.","feet":"One foot sits on the dark rear pedal and the other sits at the lower end of the crank arm, covering where that pedal would be.","beak":"A long orange beak has a filled orange pouch hanging from its base and along its underside.","wing":"A long white wing stretches forward and its tip overlaps the handlebar grip."},"looked":true,"changed":false,"late":false,"after":"It looks quite good! A cute pelican with a long beak and pouch riding a red bicycle with a basket containing fish. Clean up the temp png and finish.","reviewZh":"不错！可爱的鹈鹕有长喙和喉囊，骑着红色自行车，篮子里有鱼。清临时 PNG，完成。","seenZh":{"saddle":"看不见车座，身体垂过上管和座管交点，低于车座应在的位置。"}},{"ok":{"wheels":true,"frame":false,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size both rest on the ground line.","frame":"Red tubes reach both wheel centers, but there is no chain stay from the rear hub to the crank, only the thin grey chain, so the frame is not closed.","saddle":"No saddle is visible anywhere; the body sits over the top of the frame tubes with nothing shown supporting it.","legs":"Two separate orange legs hang below the body.","feet":"Each leg ends 自主完成 pedal, one behind the crank and one in front.","beak":"A long beak has a filled orange pouch hanging from its underside and attached at the base.","wing":"An extended wing reaches the brown handlebar grip and overlaps it."},"looked":true,"changed":false,"late":false,"after":"Looks quite good! Clean vector, pelican riding bike, handlebar wing touching grip, legs pedaling, basket fish. Remove temp png? It's in /tmp, fine. Confirm file exists in /app. Done.","reviewZh":"不错！矢量图干净，鹈鹕骑车，翅膀碰到握把，腿在踩踏板，篮子有鱼。临时 PNG 在 /tmp，可清理。确认 /app 的文件。","seenZh":{"frame":"红色管材连到两轮中心，但后轮毂到曲柄间只有细灰色链条，没有后下叉，车架未闭合。","saddle":"完全看不到车座。身体压在车架管上，没有画出支撑它的座位。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size have their bottoms at the same height on the road.","frame":"A teal frame with chain stay, seat stay, seat tube, top tube and down tube closes up, and it reaches the rear hub while the fork reaches the front hub.","saddle":"No saddle is visible anywhere, and the body hangs over the seat-tube junction down to below the top tube, so it is not shown resting on a saddle.","legs":"Two separate orange legs hang from the body, one lighter and one darker.","feet":"Both legs end in orange feet set on dark pedals below the crank, although the rear pedal is mostly hidden behind its foot.","beak":"A long orange beak has a solid filled pouch hanging below it, joined along the lower edge and base.","wing":"The wing stretches forward and its finger-like tip wraps onto the dark handlebar."},"looked":true,"changed":false,"late":false,"after":"Looks good! One issue handlebar stem black vertical through wing near 485 looks okay. Basket sits nicely. Deliver final concise. Clean /tmp preview? Optional not in /app. Could remove /tmp preview.","reviewZh":"不错！x485 附近的黑色把立穿过翅膀，看着也还行。篮子放得合适。最后简短回复，/tmp 的预览可清可留。","seenZh":{"saddle":"车座不可见。身体盖住座管交点并垂到上管下方，看不到它坐在座位上。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of equal size, both with their bottoms on the ground line.","frame":"A red frame with top, down, seat and stay tubes closes up (partly hidden by the body), with the stays reaching the rear hub and the fork reaching the front hub.","saddle":"No saddle is visible anywhere; the body hangs over the spot where the seat tube and top tube meet, hiding it and reaching down below that junction.","legs":"Two separate orange legs are visible below the body, a darker far one and a lighter near one.","feet":"The far leg ends in a foot on a dark pedal behind the chainring, and the near leg ends in a foot on the lower pedal.","beak":"A long orange beak has a filled pouch hanging below it, joined along its base.","wing":"A white wing stretches forward from the body and its tip overlaps the handlebar grip."},"looked":true,"changed":false,"late":false,"after":"It looks quite good! A couple of minor visual polish items: 1. …","reviewZh":"挺好！还有几处小地方可以润色：1. ……","seenZh":{"saddle":"看不到车座。身体盖住座管和上管相交处，并向下垂过该位置。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two equally sized wheels have their hubs at the same height, and both bottoms rest on the pavement at the shadow.","frame":"Top tube, down tube, seat tube, stays and fork join into a closed frame that reaches both hubs, with the upper rear junction hidden by the body.","saddle":"No saddle shows under the body, and the only saddle-like shape is a flat dark bar over the rear wheel, behind and below the bird like a rack.","legs":"Two separate orange legs are visible, a near one in front of the frame and a far one behind it.","feet":"The near foot sits on the lower pedal and the far foot sits on the upper rear pedal.","beak":"A long orange beak has a solid filled pouch hanging from it, attached along its length and at the base.","wing":"A wing stretches forward from the body and its tip overlaps the handlebar at the grip."},"looked":true,"changed":false,"late":false,"after":"Looks pretty good! Minor issue legs are super long straight orange stilts, neck white behind scarf nicely. Far leg foot is floating slightly above pedal? Far leg goes to (405,505), pedal y498-510, looks okay. …","reviewZh":"挺好！橙色的腿像两根很长的高跷，围巾后的白脖子好看。远侧脚好像悬在踏板上方？脚到 (405,505)，踏板在 y498–510，看着基本对。……","seenZh":{"saddle":"身体下方没露出车座。唯一像车座的形状，是位于身体后下方、后轮上方的一块平整深色条，看着像货架。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two equal-sized wheels sit level with each other, both bottoms resting on the road at the same height.","frame":"A teal frame with top tube, down tube, seat tube, stays and fork closes up and reaches both wheel hubs.","saddle":"No saddle is visible anywhere, and the bird's belly hangs down over the top tube and seat junction.","legs":"Two separate orange legs are visible, a near one in front of the frame and a far one behind it.","feet":"The near foot rests on the front pedal, and the far foot sits at the end of the rear crank arm, where its pedal is mostly hidden.","beak":"A long orange beak has a solid filled pouch hanging below it, joined along its length back to the base.","wing":"The wing stretches forward and its dark tip touches the handlebar grip."},"looked":true,"changed":true,"late":false,"after":"There is still a thin dark line sticking down below pouch at x~498 y~205-230 (in crop coordinates: around 298, 190-225 -> original x=498, y=290-325). …","reviewZh":"喉囊下方还有一条细黑线，约在原图 x498、y290–325，对应裁剪图 x298、y190–225。……","seenZh":{"saddle":"车座不可见，鸟腹垂在上管和座管接头上。"}},{"ok":{"wheels":true,"frame":true,"saddle":false,"legs":true,"feet":true,"beak":true,"wing":true},"seen":{"wheels":"Two wheels of matching size, with their bottoms at the same height on the sandy ground.","frame":"Teal tubes form a closed loop from the rear hub to the head tube and bottom bracket, and the fork reaches the front hub, although no seat tube is visible.","saddle":"No saddle is visible anywhere; the body's underside simply meets the top of the frame where a saddle should be.","legs":"Two separate orange legs are visible, a near one in front and a darker far one behind.","feet":"The near foot sits on the lower pedal, and the far foot sits at the end of the raised crank arm, where its pedal is almost entirely hidden under the foot.","beak":"A long orange beak has a filled pouch hanging below it, joined along the lower mandible back to the base.","wing":"A white wing extends forward and its tip overlaps the handlebar."},"looked":true,"changed":true,"late":false,"after":"Good. Final concise.","reviewZh":"不错。简短回答。","seenZh":{"saddle":"完全看不到车座。身体下缘仅接触到应放置车座的车架顶部。"}}];
+
+return {default: defaultExport};
+})();
+const module1 = (() => {
+
+// Written by writing/frontier-sft/experiments/export_sizes.py: [width, height] of each drawing.
+const defaultExport = {"base/1":[1000,800],"base/10":[1000,800],"base/11":[800,600],"base/12":[900,650],"base/13":[1200,900],"base/14":[800,600],"base/15":[900,700],"base/16":[1200,800],"base/17":[1000,800],"base/18":[900,700],"base/19":[800,600],"base/2":[800,600],"base/20":[1000,700],"base/21":[1000,700],"base/22":[1000,700],"base/23":[1000,760],"base/24":[900,650],"base/25":[1000,720],"base/26":[1000,800],"base/27":[1000,750],"base/28":[800,600],"base/29":[800,600],"base/3":[900,620],"base/30":[800,600],"base/31":[800,600],"base/32":[800,600],"base/33":[900,700],"base/34":[800,600],"base/35":[800,600],"base/36":[800,600],"base/37":[800,600],"base/38":[1000,760],"base/39":[1000,750],"base/4":[1000,720],"base/40":[800,600],"base/5":[800,650],"base/6":[800,600],"base/7":[1000,760],"base/8":[800,600],"base/9":[900,650],"hint/heavy-first":[800,600],"hint/heavy-last":[800,600],"hint/light-first":[800,600],"hint/light-last":[800,600],"hint/none-first":[1000,720],"hint/none-last":[1000,720],"hint/specific-first":[1000,800],"hint/specific-last":[1000,800],"pipe/0":[900,650],"pipe/1":[900,650],"pipe/2":[900,650],"tasks/reference":[800,600],"tasks/repro-far":[1000,750],"tasks/repro-near":[1000,750],"tasks/source":[1200,800],"tasks/spec":[1200,800],"ways/teacher-0":[800,600],"ways/teacher-1":[800,600],"ways/teacher-2":[800,600],"ways/teacher-3":[800,600]};
+
+return {default: defaultExport};
+})();
+const module2 = (() => {
+const SIZES = module1.default;
+
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (root, sel) => root.querySelector(sel);
+const $$ = (root, sel) => [...root.querySelectorAll(sel)];
+
+/** A drawing from runs/. Its size keeps the place on the page until the image has loaded. */
+const drawing = (path, alt = '') => {
+  const [w, h] = SIZES[path];
+  return `<img src="https://timxsy.com/blog/frontier-sft/runs/${path}.svg" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async">`;
+};
+/** Call fn whenever the element enters or leaves the screen. */
+function onScreen(el, fn, threshold = 0.35) {
+  new IntersectionObserver((entries) => entries.forEach((e) => fn(e.isIntersecting)), { threshold }).observe(el);
+}
+/** Call fn once, when the element is first on screen. */
+function whenSeen(el, fn, threshold = 0.3) {
+  const o = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { o.disconnect(); fn(); } }, { threshold });
+  o.observe(el);
+}
+/** A segmented toggle. items: [value, label][] */
+const seg = (name, label, items, active = items[0][0]) =>
+  `<div class="seg-toggle" role="group" aria-label="${label}" data-seg="${name}">${items.map(([v, t]) => `<button type="button" data-value="${v}" aria-pressed="${v === active}">${t}</button>`).join('')}</div>`;
+function onSeg(root, name, fn) {
+  const buttons = $$(root, `[data-seg="${name}"] button`);
+  const pick = (v) => { buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === v))); fn(v); };
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    pick(b.dataset.value);
+    // On a phone the group scrolls sideways, so bring the selected button into it.
+    const g = b.parentElement;
+    g.scrollTo({ left: b.offsetLeft - g.offsetLeft - (g.clientWidth - b.offsetWidth) / 2, behavior: REDUCED ? 'auto' : 'smooth' });
+  }));
+  return pick;
+}
+/** Step through n states while the figure is on screen, until the reader takes over. Returns a function that stops it. */
+function autoplay(root, ms, next) {
+  let timer = 0, auto = !REDUCED, visible = false, over = false;
+  const run = () => { clearInterval(timer); if (auto && visible && !over) timer = setInterval(next, ms); };
+  onScreen(root, (on) => { visible = on; run(); }, 0.6);
+  root.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; run(); });
+  root.addEventListener('pointerleave', () => { over = false; run(); });
+  return () => { auto = false; run(); };
+}
+
+return {REDUCED, $, $$, drawing, onScreen, whenSeen, seg, onSeg, autoplay};
+})();
+const module3 = (() => {
+const BASE = module0.default;
+const { $, $$, drawing } = module2;
+// Figure 5: rejection sampling, from the real rollouts in runs/base.
+
+const tick = '<svg class="mk ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5"/><path d="M4.6 8.3L7 10.6L11.4 5.8"/></svg>';
+const cross = '<svg class="mk no" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5"/><path d="M5.4 5.4L10.6 10.6M10.6 5.4L5.4 10.6"/></svg>';
+
+/** What the judge checks. Every rollout in runs/ has a verdict and a sentence for each of these keys. */
+const CHECKS = [
+  ['wheels', '两个同样大的车轮'],
+  ['frame', '闭合车架'],
+  ['saddle', '坐在车座上'],
+  ['legs', '两条腿'],
+  ['feet', '双脚踩在踏板上'],
+  ['beak', '鸟喙带喉囊'],
+];
+const run = (set, i, alt) => drawing(`${set}/${i + 1}`, alt);
+
+function reject(root) {
+  const N = BASE.length;
+  const need = new Set(CHECKS.map(([k]) => k));
+  root.innerHTML = `
+    <div class="rj-top"><div class="rj-need"><span id="rj-l">评审检查项</span><div role="group" aria-labelledby="rj-l">${CHECKS.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="true">${t}<small>${BASE.filter((r) => r.ok[k]).length}</small></button>`).join('')}</div></div>
+      <p class="rj-sum"><b class="rj-kept"></b> / ${N} 张通过。按此比例，获得 100 张合格图约需生成 <b class="rj-cost"></b> 次。</p></div>
+    <div class="rj"><div class="rj-grid" role="group" aria-label="候选作品">${BASE.map((_, i) => `<button type="button" aria-label="第 ${i + 1} 次生成">${run('base', i, '')}</button>`).join('')}</div>
+      <div class="rj-side"><div class="rj-big"></div><ul>${CHECKS.map(([k, t]) => `<li data-k="${k}"><span class="m"></span>${t}</li>`).join('')}</ul><p class="rj-say"></p><p class="rj-think"></p></div></div>`;
+  const cells = $$(root, '.rj-grid button');
+  // Start from a drawing without a visible saddle that the model looked at and accepted.
+  let pick = Math.max(0, BASE.findIndex((r) => r.after.includes('Saddle hidden by body')));
+
+  const side = () => {
+    const r = BASE[pick];
+    const bad = CHECKS.filter(([k]) => need.has(k) && !r.ok[k]);
+    $(root, '.rj-big').innerHTML = run('base', pick, `第 ${pick + 1} 次生成的图`);
+    $$(root, '.rj-side li').forEach((li) => {
+      const k = li.dataset.k;
+      li.classList.toggle('bad', !r.ok[k]);
+      li.classList.toggle('skip', !need.has(k));
+      $(li, '.m').innerHTML = r.ok[k] ? tick : cross;
+    });
+    $(root, '.rj-say').innerHTML = bad.length ? `<b>淘汰。</b> ${r.seenZh[bad[0][0]]}` : '<b>保留。</b> 所有启用的检查项均通过。';
+    $(root, '.rj-think').innerHTML = r.looked
+      ? `<b>${r.changed ? '模型第一次看图后做了修改。最后一次看图时，它想：' : '模型查看了图像，并保持原样。它想：'}</b> “${r.reviewZh}”`
+      : '<b>模型没有查看渲染图。</b>';
+    cells.forEach((c, i) => c.setAttribute('aria-pressed', String(i === pick)));
+  };
+  const draw = () => {
+    const good = BASE.map((r) => [...need].every((k) => r.ok[k]));
+    const kept = good.filter(Boolean).length;
+    cells.forEach((c, i) => c.classList.toggle('keep', good[i]));
+    $(root, '.rj-kept').textContent = kept;
+    $(root, '.rj-cost').textContent = Math.round((10 * N) / kept) * 10;
+    side();
+  };
+  $$(root, '.rj-need button').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    if (need.has(k)) need.delete(k); else need.add(k);
+    b.setAttribute('aria-pressed', String(need.has(k)));
+    draw();
+  }));
+  cells.forEach((c, i) => c.addEventListener('click', () => { pick = i; side(); }));
+  draw();
+}
+
+return {CHECKS, run, reject};
+})();
+module3.reject(document.getElementById('reject'));
+const figureBody = document.getElementById('original-figure-body');
+const sendHeight = () => parent.postMessage({type: 'frontier-figure-height', height: Math.ceil(figureBody.getBoundingClientRect().height) + 1}, '*');
+new ResizeObserver(sendHeight).observe(figureBody);
+sendHeight();</script></body></html>

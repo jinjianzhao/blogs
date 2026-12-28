@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="技术调研与研究笔记。首篇文章梳理大模型各阶段的训练数据，以及 3D 数据的规模化生产方法。">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>研读笔记</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ef;
+      --ink: #202c29;
+      --muted: #4c5a54;
+      --accent: #205e49;
+      --rule: #a7b3a8;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --serif: "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1rem/1.75 var(--sans);
+    }
+    .page {
+      width: min(60rem, calc(100% - clamp(2.5rem, 11vw, 8rem)));
+      margin-inline: auto;
+    }
+    header {
+      padding-block: clamp(2.25rem, 8vw, 6.5rem) 1.15rem;
+      border-bottom: 2px solid var(--ink);
+    }
+    h1, h2, p { margin: 0; }
+    h1, h2 { font-family: var(--serif); }
+    h1 {
+      font-size: clamp(2.6rem, 7.5vw, 5.3rem);
+      line-height: 1.14;
+      letter-spacing: -.025em;
+    }
+    main { padding-block: clamp(1.7rem, 4vw, 3.25rem) 4rem; }
+    .posts {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .posts > li {
+      padding: 0 0 1.65rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .posts > li + li { padding-top: 1.65rem; }
+    h2 {
+      font-size: clamp(1.65rem, 4vw, 2.85rem);
+      line-height: 1.32;
+      letter-spacing: -.018em;
+    }
+    h2 a {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: .75rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    h2 a:hover { text-decoration: underline; text-underline-offset: .17em; }
+    h2 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+    .arrow {
+      flex: none;
+      font-family: var(--sans);
+      font-size: .75em;
+      font-weight: 450;
+    }
+    .description {
+      max-width: 39em;
+      margin-top: .75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="page">
+    <h1>研读笔记</h1>
+  </header>
+  <main class="page" aria-label="文章列表">
+    <ul class="posts" role="list">
+      <li>
+        <article>
+          <h2><a href="./llm-training-data/">LLM 的数据怎么做？<span class="arrow" aria-hidden="true">↗</span></a></h2>
+          <p class="description">从预训练到后训练，对照公开技术报告里的数据量和配方，再看 3D 数据如何规模化生产，以及用户请求如何变成可训练的示范轨迹。</p>
+        </article>
+      </li>
+    </ul>
+  </main>
+</body>
+</html>
